@@ -2,7 +2,7 @@
 
 ## Before first public release
 
-- Compile v0.2.0 on Windows and import the resulting Thunderstore-shaped package into a clean profile.
+- Compile v0.1.0 on Windows and import the resulting Thunderstore-shaped package into a clean profile.
 - Resolve remaining gameplay/UI edits, especially native-looking HUD/shop positioning and controller interaction.
 - Verify all 18 upgrades (including magazine capacity, rarity and rainbow hooks), earnings, quick restart, save/resume, Robot, co-op and shutdown.
 - Extract pure progression/cost/save logic into independently testable components, add C# unit tests and a repeatable build configuration. Do not redistribute proprietary references.

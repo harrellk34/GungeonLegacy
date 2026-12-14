@@ -1,4 +1,4 @@
-# Manual QA (not yet completed for v0.2.0)
+# Manual QA (not yet completed for v0.1.0)
 
 Use a clean separate profile with BepInExPack_EtG and the candidate plugin. Back up progression before testing. Set Diagnostics = true under [Testing]. Avoid other progression mods until baseline checks pass.
 

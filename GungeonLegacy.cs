@@ -10,7 +10,7 @@ using UnityEngine;
 using Dungeonator;
 
 namespace GungeonLegacy {
-[BepInPlugin(Id, "Gungeon Legacy", "0.2.0")]
+[BepInPlugin(Id, "Gungeon Legacy", "0.1.0")]
 public sealed class Legacy : BaseUnityPlugin {
     public const string Id = "kieran.gungeon.legacy";
     internal static Legacy Instance;

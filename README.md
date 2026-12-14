@@ -16,8 +16,8 @@ A permanent-progression overhaul for **Enter the Gungeon**. Earn Legacy Shards d
 
 ## Development status
 
-- `v0.1.0`: original source baseline; the supplied compiled DLL loaded on the developer's machine. Full gameplay verification is incomplete.
-- `main`: v0.2.0 source, including the UI refresh, magazine upgrade, shutdown guard and optional diagnostics. Build and playtest locally before release.
+- The original experimental build is retained in Git history (commit `df9b1ec`).
+- `main`: initial release candidate v0.1.0, incorporating the formerly numbered v0.2.0 UI refresh, magazine upgrade, shutdown guard and optional diagnostics. The developer reports that the earlier v0.2.0 build works in-game; rebuild and verify this newly numbered candidate before publishing. Full gameplay verification remains incomplete.
 
 ## Build / install
 
