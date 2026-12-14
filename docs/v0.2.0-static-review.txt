@@ -1,0 +1,7 @@
+0.2.0 static review (not a compilation or play test)
+- Original 0.1.0 source and user-supplied runtime log inspected. Log confirms plugin loaded; no mod patch failure messages. Shutdown stack trace contains Vendor.OnDestroy -> RoomHandler.DeregisterInteractable -> GameManager.Instance -> Steam double-init. New Release guard checks active live foyer, matching dungeon and membership; actual quit test pending.
+- Confirmed AdditionalClipCapacityMultiplier exists in the supplied Assembly-CSharp.dll; inspected ProjectileModule.GetModNumberOfShotsInClip IL, which multiplies base shots by stat 16 (AdditionalClipCapacityMultiplier) and 29 (TarnisherClipCapacityMultiplier).
+- Confirmed newly referenced game methods/fields (GetRoomInteractables, IsPaused, CurrentGun, ClipCapacity, GetStatValue, statToBoost) and UI method names in the supplied Unity assemblies. Not a full compiler binding check.
+- All 18 upgrade IDs, rank caps, costs and growth parameters match 0.1.0. Save format unchanged.
+- Validated all 84 sprite rows (3 x 24 x 28) and all 11 shard-icon rows, balanced source delimiters, inspected the enlarged embedded sprite preview.
+- No C# compiler or Unity game runtime available here. Compile using INSTALL.cmd with the existing game and BepInEx profile. Visual positioning, input, diagnostic behavior and shutdown fix require actual gameplay verification.

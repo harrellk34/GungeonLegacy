@@ -1,0 +1,9 @@
+{
+  "name": "GungeonLegacy",
+  "version_number": "0.2.0",
+  "website_url": "https://github.com/harrellk34/GungeonLegacy",
+  "description": "Earn Legacy Shards and purchase permanent upgrades from the Archivist in the Breach.",
+  "dependencies": [
+    "BepInEx-BepInExPack_EtG-5.4.2101"
+  ]
+}

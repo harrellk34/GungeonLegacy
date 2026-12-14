@@ -65,7 +65,17 @@ Write-Host "Build succeeded: $out" -ForegroundColor Green
 if (!$BuildOnly) {
     $target=Join-Path $bep 'plugins\GungeonLegacy'
     New-Item -ItemType Directory -Path $target -Force | Out-Null
-    Copy-Item -LiteralPath $out -Destination (Join-Path $target 'GungeonLegacy.dll') -Force
+    $existing=Join-Path $target 'GungeonLegacy.dll'
+    $progress=Join-Path $bep 'config\GungeonLegacy.progress.txt'
+    if ((Test-Path -LiteralPath $existing) -or (Test-Path -LiteralPath $progress)) {
+        $backup=Join-Path $outDir ('backup-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+        New-Item -ItemType Directory -Path $backup -Force | Out-Null
+        foreach($file in @($existing,$progress,($progress+'.bak'))) {
+            if(Test-Path -LiteralPath $file){Copy-Item -LiteralPath $file -Destination $backup -Force}
+        }
+        Write-Host "Previous version/progress backup: $backup"
+    }
+    Copy-Item -LiteralPath $out -Destination $existing -Force
     Write-Host "Installed: $target\GungeonLegacy.dll" -ForegroundColor Green
     Write-Host 'Launch modded in r2modman. Find the Archivist near your Breach spawn. Your save and config are under this profile''s BepInEx\config.'
 }
