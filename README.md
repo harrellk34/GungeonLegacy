@@ -14,6 +14,10 @@ A permanent-progression overhaul for **Enter the Gungeon**. Earn Legacy Shards d
 - Damage, fire rate, health, movement, magazine size, reserve refill, loot and other upgrades.
 - Custom vendor with a three-category shop and optional unobtrusive HUD.
 
+## Custom progression
+
+Use **Options > Mod Config > Gungeon Legacy** with Gunfiguration 1.2.0 and Mod the Gungeon API. The [settings guide](docs/SETTINGS.md) covers every upgrade, when changes take effect and the BepInEx fallback. Default multipliers preserve the intended long-term balance.
+
 ## Development status
 
 - The original experimental build is retained in Git history (commit `df9b1ec`).
@@ -24,6 +28,8 @@ See [Phase 2 gameplay rules](docs/PHASE2.md) for supported chests, shared co-op 
 ## Build / install
 
 Requires Windows, a legitimate local Enter the Gungeon installation, and a mod profile with [BepInExPack_EtG](https://thunderstore.io/c/enter-the-gungeon/p/BepInEx/BepInExPack_EtG/). Close the game before installing.
+
+For menu support, install CaptainPretzel-Gunfig 1.2.0 and its dependencies in the reference profile before building. Check `gunfiguration_menu` in the packaged BUILDINFO.json.
 
 Run `INSTALL.cmd` and follow the folder prompts, or compile without installing:
 

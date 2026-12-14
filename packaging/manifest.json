@@ -2,7 +2,7 @@
   "name": "GungeonLegacy",
   "version_number": "0.1.0",
   "website_url": "https://github.com/harrellk34/GungeonLegacy",
-  "description": "Earn Legacy Shards and purchase permanent upgrades from the Archivist in the Breach.",
+  "description": "Earn Legacy Shards and customize 18 permanent upgrades. Optional Gunfiguration 1.2.0 menu.",
   "dependencies": [
     "BepInEx-BepInExPack_EtG-5.4.2101"
   ]

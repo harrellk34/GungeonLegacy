@@ -2,6 +2,8 @@
 
 ## 0.1.0 — initial release candidate
 
+- Added optional Gunfiguration 1.2.0 settings for shard income, future costs, upgrade strength, HUD, notice duration, diagnostics and a confirmed reset.
+- Preserved current-run effectiveness across floors and Continue. Shop quotes and bonus previews use the same scaling as gameplay.
 - Scoped chest bonuses to ordinary reward-room placements and protected native special decisions.
 - Added native continuation tracking, per-part starter retries and post-delivery receipts in schema 1.
 - Shared economy factors and room rewards across co-op players. Disabled gameplay bonuses and income in seeded runs and Boss Rush.

@@ -14,6 +14,12 @@
 - **Weapon and character coverage** Test one-shot clips, low-rank clip rounding, special ammo and refill notifications, cap bypass on secondary effects, Robot healing, and starter grants on supported character types.
 - **Interface and teardown** Complete controller shop navigation and input restoration. Check vanilla HUD overlap, vendor placement, character switching, and shutdown on a clean profile. Keep visual changes separate from gameplay fixes.
 
+## Phase 3 configuration
+
+- [Configuration and scaling](SETTINGS.md) includes the optional Gunfiguration menu and BepInEx fallback. Keep the 1x defaults as the balance baseline.
+- Verify physical controller navigation, full gameplay at the bounds, two-player totals and a native Continue across settings changes before release.
+- Recheck Unity startup with and without Gunfig whenever the adapter changes. FullInspector scans generated field types.
+
 ## Release and later work
 
 - Complete [manual QA](QA.md) on a new profile with the exact candidate ZIP. Document observed results and collect actual in-game screenshots. Test combinations with other progression mods after the baseline passes.

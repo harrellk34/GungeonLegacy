@@ -1,4 +1,4 @@
-# Manual QA (not yet completed for v0.1.0)
+# Manual QA for v0.1.0
 
 Use a clean separate profile with BepInExPack_EtG and the candidate plugin. Back up progression before testing. Set Diagnostics = true under [Testing]. Avoid other progression mods until baseline checks pass.
 
@@ -19,7 +19,7 @@ Save version, character, seed/ordinary mode, installed mods and observed results
 
 ## Phase 2 candidate matrix
 
-All cases below are **pending**. Use a disposable non-Default profile and a backed-up native save slot. Never overwrite a live profile for fault tests. Record commit, DLL SHA-256, game build, mode, tileset, ranks, player count and before/after values. Compare with [the mode and chest rules](PHASE2.md).
+Full gameplay cases remain pending. See the startup smoke results below. Use a disposable non-Default profile and a backed-up native save slot. Never overwrite a live profile for fault tests. Record commit, DLL SHA-256, game build, mode, tileset, ranks, player count and before/after values. Compare with [the mode and chest rules](PHASE2.md).
 
 1. **Load and teardown.** Verify BUILDINFO.json against the Git commit and the DLL extracted from the ZIP. Import the ZIP locally. With Diagnostics off, check for errors and no verbose messages. Enable Diagnostics and restart. Check both patch groups installed. In a disposable negative build, deliberately mismatch one hook per group and confirm rollback, clear error and UNAVAILABLE for dependent purchases. Return to the unmodified candidate. Quit from combat and from the open shop. Check for Steam reinitialization, input or cleanup errors.
 2. **Fresh starts.** Compare zero and full utility ranks. Start from the Breach, then Quick Restart twice, including after death. Repeat from an elevator shortcut and main-menu quick start. Expect one Fresh per run, starter IDs 15/134/131 in rank order and one shared key increment. Wait 15 seconds, pause and switch rooms. Check no repeat. Return, switch characters and verify no previous modifiers or shop input lock. Check random-gun characters separately.
@@ -28,3 +28,21 @@ All cases below are **pending**. Use a disposable non-Default profile and a back
 5. **Fault recovery.** After loading the disposable profile, temporarily block writes to its progress temporary file. Start a floor and observe one delivery, a save error and no duplicates after two retries. Restore access, wait for a successful save and inspect receipts. With a test double or debugger, fail the second pickup once, then allow it. Verify only the failed part retries, pendingStarter clears and starter matches run. Check a malformed optional mask locks the file without replacing it.
 6. **Co-op.** Compare solo and two-player totals with identical ranks and no items. At maximum, expect a single 3x enemy money factor and 0.70 shop factor before native rounding. Test an exempt shop and a vanilla discount. Check both players' combat stats. Split rooms, kill one enemy, clear one room and defeat a single-actor boss. Expect one reward per target at default scale (+1, +3, +35 plus 10 per floor with a minimum floor of one). Repeat with either player ghosted, then revived, while checking ammo and healing. Verify joins and exits do not duplicate subscriptions or consumables.
 7. **Chests.** In ordinary reward rooms compare zero, first and max ranks. Record one line per eligible placer, base, requested and final tier. Verify D through A advance by at most one, S stays S, and prefab, loot tier and lock agree. Test D limits, Clover and synergy. Open converted chests and verify native rainbow presentation and multi-drop loot. Check the Keep and a completed Rat-note profile separately. Test incomplete Rat notes outside the Keep, mirrors, mimics, glitches, truth, forced contents, lock overrides and scripted chests. Check direct guns, clear rewards and shrines have no Legacy rolls. Sample enough eligible cases to distinguish chance from a missing hook. Never force a seeded run for probability sampling.
+
+## Phase 3 verification
+
+Local Windows smoke tests used Steam, EtG 2.1.9, BepInExPack_EtG 5.4.2101, MtG API 1.9.3 and Gunfiguration 1.2.0 in a separate GungeonLegacy-Dev profile.
+
+- **Passed startup** for Phase 2 commit 14e3ce8. Verified the original packaged DLL hash, both Harmony owner logs, title menu input and quit. No Legacy registration errors. A native XInputInterface32 warning also occurs in the pre-existing profile logs. Controller QA remains open.
+- **Passed menu smoke** during Phase 3 development. Opened the page, inspected the controls, confirmed 1.25x income, checked both stored values and the reopened page, staged defaults and confirmed a return to 1x while keeping test diagnostics enabled.
+- **Passed fallback startup** after removing a closure field that caused FullInspector type-load errors. The menu-enabled DLL reached the title screen with both optional plugins absent. A file-only build was also compiled.
+- Launch through Steam with the selected profile. Direct executable testing triggered a Steam relaunch with truncated arguments, an InControl initialization error and a UnityPlayer failure in the relaunched process. These did not reproduce on the normal Steam launch.
+
+### Repeating the checks
+
+1. Back up the native save separately. Confirm the non-Default profile, the source commit and DLL hash from BUILDINFO.json and gunfiguration_menu=true. Use one copy of Legacy. Start modded through the manager. Check BepInEx/LogOutput.log for both Installed messages with Diagnostics enabled before startup, the Gunfiguration registration line and no Legacy or FullInspector errors.
+2. Open Options > Mod Config > Gungeon Legacy. Try mouse, keyboard and physical controller. Set income to 1.25 and cancel, then repeat and confirm. Reopen after restarting and check both the menu and RewardMultiplier. Test the page-specific Restore defaults button with Cancel and Confirm. Verify no ranks or wallet changes.
+3. At 1x compare an unowned Ballistics purchase (45 shards, +5% next rank) with 0.5x cost (22 shards) and 2x effectiveness (+10%). Buy one rank and verify the quote equals the debit. Change cost and verify the previous purchase stays intact.
+4. Start a normal run. At 1.25x income expect one shard for an eligible normal kill and four for a room. Compare Rewards, Always and Hidden. Time new notices at one and ten seconds. Toggle diagnostics and check subsequent log lines.
+5. Change effectiveness midrun. Check health, armor, keys, ammo, healing and chest chance stay on the original scale across floors and Save and Quit / Continue. Quick Restart and verify the new scale once. Repeat at 0.25x and 5x with Robot and a co-op partner. Use the [effect table](SETTINGS.md) and repeat the Phase 2 mode exclusions.
+6. In a disposable BepInEx-only profile load the same DLL. Verify the fallback log line, absence of ReflectionTypeLoadException, CFG-only operation and unchanged progression. Test malformed numeric entries in this profile only.
