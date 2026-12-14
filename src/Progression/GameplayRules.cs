@@ -25,9 +25,9 @@ namespace GungeonLegacy
         }
 
         // Native ItemQuality D through S are consecutive values 1 through 5.
-        internal static int Upgrade(int quality, int rank, int roll)
+        internal static int Upgrade(int quality, int rank, double roll, UpgradeEffects effects = null)
         {
-            return quality >= 1 && quality < 5 && roll >= 0 && roll < 4 * Math.Min(rank, 10)
+            return quality >= 1 && quality < 5 && roll >= 0 && roll < (effects ?? UpgradeEffects.Default).TreasureChance(rank)
                 ? quality + 1 : quality;
         }
 
@@ -36,9 +36,9 @@ namespace GungeonLegacy
             return quality >= 1 && quality <= 5 && !special && !fixedContents && !questPossible;
         }
 
-        internal static bool Rainbow(int rank, int roll)
+        internal static bool Rainbow(int rank, double roll, UpgradeEffects effects = null)
         {
-            return roll >= 0 && roll < Math.Min(rank, 5);
+            return roll >= 0 && roll < (effects ?? UpgradeEffects.Default).RainbowChance(rank);
         }
     }
 

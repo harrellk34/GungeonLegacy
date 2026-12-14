@@ -81,15 +81,15 @@ internal static class Program
 
     private static void StatScaling()
     {
-        Scaling(UpgradeEffects.Damage, 20, 2f, 40, 3f);
-        Scaling(UpgradeEffects.FireRate, 10, 1.5f, 20, 2f);
-        Scaling(UpgradeEffects.ReloadTime, 5, .8f, 20, .5f);
-        Scaling(UpgradeEffects.MovementSpeed, 10, 1.3f, 20, 1.6f);
-        Scaling(UpgradeEffects.Spread, 5, .8f, 10, .6f);
-        Scaling(UpgradeEffects.BossDamage, 5, 1.25f, 10, 1.5f);
-        Scaling(UpgradeEffects.EnemyMoney, 10, 2f, 20, 3f);
-        Scaling(UpgradeEffects.MagazineCapacity, 10, 2f, 20, 3f);
-        Scaling(UpgradeEffects.ShopPrice, 5, .85f, 10, .7f);
+        Scaling(UpgradeEffects.Default.Damage, 20, 2f, 40, 3f);
+        Scaling(UpgradeEffects.Default.FireRate, 10, 1.5f, 20, 2f);
+        Scaling(UpgradeEffects.Default.ReloadTime, 5, .8f, 20, .5f);
+        Scaling(UpgradeEffects.Default.MovementSpeed, 10, 1.3f, 20, 1.6f);
+        Scaling(UpgradeEffects.Default.Spread, 5, .8f, 10, .6f);
+        Scaling(UpgradeEffects.Default.BossDamage, 5, 1.25f, 10, 1.5f);
+        Scaling(UpgradeEffects.Default.EnemyMoney, 10, 2f, 20, 3f);
+        Scaling(UpgradeEffects.Default.MagazineCapacity, 10, 2f, 20, 3f);
+        Scaling(UpgradeEffects.Default.ShopPrice, 5, .85f, 10, .7f);
     }
 
     private static void Scaling(Func<int, float> effect, int sampleRank, float sample, int cap, float max)
@@ -104,7 +104,7 @@ internal static class Program
         float[] expectedChance = { 0f, .10f, .20f, .30f, .40f, .50f };
         for (int rank = 0; rank < expectedChance.Length; rank++)
         {
-            float modifier = UpgradeEffects.ShadowBulletChance(rank);
+            float modifier = UpgradeEffects.Default.ShadowBulletChance(rank);
             Equal(rank * 10f, modifier, "native stat units at rank " + rank);
             Near(expectedChance[rank], modifier / 100f, "probability after native conversion at rank " + rank);
         }
@@ -220,7 +220,7 @@ internal static class Program
         Equal(7L, progress.Bosses, "prototype bosses");
         Equal(5, progress.Rank("ammo"), "prototype Deep Pockets rank");
         Equal(3, progress.Rank("projectiles"), "prototype Echo Rounds rank");
-        Equal(30f, UpgradeEffects.ShadowBulletChance(progress.Rank("projectiles")), "saved Echo rank uses corrected effect");
+        Equal(30f, UpgradeEffects.Default.ShadowBulletChance(progress.Rank("projectiles")), "saved Echo rank uses corrected effect");
         Equal(7, progress.RegenRooms, "prototype healing counter");
         Equal(2, progress.FloorGrants.Count, "prototype floor grants");
         Equal("4c3d1e053d274d7e836a4d66a23e4202", progress.RunKey, "prototype run key");
@@ -428,8 +428,8 @@ internal static class Program
 
     private static void CoopEconomy()
     {
-        foreach (var factor in new[] {UpgradeEffects.EnemyMoney(1),UpgradeEffects.EnemyMoney(20),
-                                      UpgradeEffects.ShopPrice(1),UpgradeEffects.ShopPrice(10)})
+        foreach (var factor in new[] {UpgradeEffects.Default.EnemyMoney(1),UpgradeEffects.Default.EnemyMoney(20),
+                                      UpgradeEffects.Default.ShopPrice(1),UpgradeEffects.Default.ShopPrice(10)})
         {
             Near(factor,UpgradeEffects.EconomyFactor(true,factor),"solo");
             Near(factor,UpgradeEffects.EconomyFactor(true,factor) *

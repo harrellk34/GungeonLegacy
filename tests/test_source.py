@@ -13,10 +13,10 @@ class SourceInvariants(unittest.TestCase):
         self.assertIn('"kieran.gungeon.legacy"', SOURCE)
 
     def test_clip_stat(self):
-        self.assertIn('PlayerStats.StatType.AdditionalClipCapacityMultiplier,UpgradeEffects.MagazineCapacity', RUN)
+        self.assertIn('PlayerStats.StatType.AdditionalClipCapacityMultiplier,run.Effects.MagazineCapacity', RUN)
 
     def test_echo_binding(self):
-        self.assertIn('PlayerStats.StatType.ShadowBulletChance,UpgradeEffects.ShadowBulletChance(Rank("projectiles")),true', RUN)
+        self.assertIn('PlayerStats.StatType.ShadowBulletChance,run.Effects.ShadowBulletChance(Rank("projectiles")),true', RUN)
 
 if __name__ == '__main__':
     unittest.main()

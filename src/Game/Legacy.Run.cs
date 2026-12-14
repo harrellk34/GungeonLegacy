@@ -58,9 +58,9 @@ public sealed partial class Legacy {
             ResetFloor();
             noticeUntil = 0;
             lastNoticeBalance = progress.Balance;
-            if (progress.Arrive(arrival,rules.Grants,p.characterIdentity == PlayableCharacters.Robot)) dirty = true;
+            if (progress.Arrive(arrival,rules.Grants,p.characterIdentity == PlayableCharacters.Robot,run.Effects.Scale)) dirty = true;
             DebugLog(arrival + " floor=" + g.CurrentFloor + " tile=" + g.Dungeon.tileIndices.tilesetId +
-                " mode=" + g.CurrentGameMode + " grants=" + rules.Grants + " chests=" + rules.Chests);
+                " mode=" + g.CurrentGameMode + " effectiveness=" + run.Effects.Scale + " grants=" + rules.Grants + " chests=" + rules.Chests);
             nextGrant = 0;
         }
         AttachPlayers(g,arrival == Arrival.Resume);
@@ -109,17 +109,17 @@ public sealed partial class Legacy {
             mods = new List<StatModifier>();
             players.Add(p,mods);
             try {
-                Add(p,mods,"damage",PlayerStats.StatType.Damage,UpgradeEffects.Damage(Rank("damage")));
-                Add(p,mods,"fire",PlayerStats.StatType.RateOfFire,UpgradeEffects.FireRate(Rank("fire")));
-                Add(p,mods,"reload",PlayerStats.StatType.ReloadSpeed,UpgradeEffects.ReloadTime(Rank("reload")));
-                if(p.characterIdentity!=PlayableCharacters.Robot)Add(p,mods,"health",PlayerStats.StatType.Health,Rank("health"),true,resume || !Alive(p) || stale.Contains(p));
-                Add(p,mods,"speed",PlayerStats.StatType.MovementSpeed,UpgradeEffects.MovementSpeed(Rank("speed")));
-                Add(p,mods,"accuracy",PlayerStats.StatType.Accuracy,UpgradeEffects.Spread(Rank("accuracy")));
-                Add(p,mods,"bossdamage",PlayerStats.StatType.DamageToBosses,UpgradeEffects.BossDamage(Rank("bossdamage")));
-                Add(p,mods,"money",PlayerStats.StatType.MoneyMultiplierFromEnemies,UpgradeEffects.EconomyFactor(p == primary,UpgradeEffects.EnemyMoney(Rank("money"))));
-                Add(p,mods,"ammo",PlayerStats.StatType.AdditionalClipCapacityMultiplier,UpgradeEffects.MagazineCapacity(Rank("ammo")));
-                Add(p,mods,"discount",PlayerStats.StatType.GlobalPriceMultiplier,UpgradeEffects.EconomyFactor(p == primary,UpgradeEffects.ShopPrice(Rank("discount"))));
-                Add(p,mods,"projectiles",PlayerStats.StatType.ShadowBulletChance,UpgradeEffects.ShadowBulletChance(Rank("projectiles")),true);
+                Add(p,mods,"damage",PlayerStats.StatType.Damage,run.Effects.Damage(Rank("damage")));
+                Add(p,mods,"fire",PlayerStats.StatType.RateOfFire,run.Effects.FireRate(Rank("fire")));
+                Add(p,mods,"reload",PlayerStats.StatType.ReloadSpeed,run.Effects.ReloadTime(Rank("reload")));
+                if(p.characterIdentity!=PlayableCharacters.Robot)Add(p,mods,"health",PlayerStats.StatType.Health,run.Effects.Hearts(Rank("health")),true,resume || !Alive(p) || stale.Contains(p));
+                Add(p,mods,"speed",PlayerStats.StatType.MovementSpeed,run.Effects.MovementSpeed(Rank("speed")));
+                Add(p,mods,"accuracy",PlayerStats.StatType.Accuracy,run.Effects.Spread(Rank("accuracy")));
+                Add(p,mods,"bossdamage",PlayerStats.StatType.DamageToBosses,run.Effects.BossDamage(Rank("bossdamage")));
+                Add(p,mods,"money",PlayerStats.StatType.MoneyMultiplierFromEnemies,UpgradeEffects.EconomyFactor(p == primary,run.Effects.EnemyMoney(Rank("money"))));
+                Add(p,mods,"ammo",PlayerStats.StatType.AdditionalClipCapacityMultiplier,run.Effects.MagazineCapacity(Rank("ammo")));
+                Add(p,mods,"discount",PlayerStats.StatType.GlobalPriceMultiplier,UpgradeEffects.EconomyFactor(p == primary,run.Effects.ShopPrice(Rank("discount"))));
+                Add(p,mods,"projectiles",PlayerStats.StatType.ShadowBulletChance,run.Effects.ShadowBulletChance(Rank("projectiles")),true);
                 if(mods.Count>0)p.stats.RecalculateStats(p,true,false);
                 if(diagnostics.Value){DebugLog("Attached "+mods.Count+" modifiers to "+p.characterIdentity);foreach(var mod in mods)DebugLog("Stat "+mod.statToBoost+" actual="+p.stats.GetStatValue(mod.statToBoost));}
                 p.OnKilledEnemyContext += OnKill;
@@ -180,9 +180,9 @@ public sealed partial class Legacy {
         if(!EarnAllowed()||room==null||!cleared.First(room))return;
         progress.RecordRoom();Award(3,"Room cleared",false);
         int rank=Rank("regen");if(rank<=0){SaveIfDirty();return;}progress.RegenRooms++;dirty=true;
-        if(progress.RegenRooms<14-2*rank){SaveIfDirty();return;}progress.RegenRooms=0;DebugLog("Field medic triggered after "+(14-2*rank)+" cleared rooms");
+        if(progress.RegenRooms<run.Effects.HealingInterval(rank)){SaveIfDirty();return;}progress.RegenRooms=0;DebugLog("Field medic triggered after "+(run.Effects.HealingInterval(rank))+" cleared rooms");
         foreach(var player in players.Keys)if(player!=null&&player.healthHaver!=null&&!player.healthHaver.IsDead&&!player.IsGhost){
-            if(player.characterIdentity==PlayableCharacters.Robot){float cap=6+2*Rank("health");if(player.healthHaver.Armor<cap)player.healthHaver.Armor=Math.Min(cap,player.healthHaver.Armor+1);}
+            if(player.characterIdentity==PlayableCharacters.Robot){float cap=6+run.Effects.Armor(Rank("health"));if(player.healthHaver.Armor<cap)player.healthHaver.Armor=Math.Min(cap,player.healthHaver.Armor+1);}
             else if(player.healthHaver.GetCurrentHealth()<player.healthHaver.GetMaxHealth())player.healthHaver.ApplyHealing(.5f);
         }
         SaveIfDirty();
@@ -190,7 +190,7 @@ public sealed partial class Legacy {
     private void OnProjectile(Projectile p,float scale){if(Rank("boss")>0&&p!=null&&EarnAllowed()){p.ignoreDamageCaps=true;if(diagnostics.Value&&!diagnosticCapBypass){diagnosticCapBypass=true;DebugLog("Projectile cap bypass applied: "+p.ignoreDamageCaps);}}}
     private void Award(int amount,string text,bool immediately) {
         int n=ProgressState.ScaleReward(amount,rewardScale.Value);progress.Credit(n);dirty=true;
-        if(text.Length>0){long gained=progress.Balance-lastNoticeBalance;notice=text+"  +"+Math.Max(n,gained);lastNoticeBalance=progress.Balance;noticeUntil=Time.realtimeSinceStartup+3;}
+        if(text.Length>0){long gained=progress.Balance-lastNoticeBalance;notice=text+"  +"+Math.Max(n,gained);lastNoticeBalance=progress.Balance;noticeUntil=Time.realtimeSinceStartup+duration.Value;}
         if(diagnostics.Value)DebugLog((text.Length==0?"Enemy defeated":text)+" | reward="+n+" | balance="+progress.Balance);
         if(immediately)Save();
     }

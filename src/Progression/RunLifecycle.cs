@@ -6,6 +6,8 @@ namespace GungeonLegacy
 
     internal sealed class RunLifecycle
     {
+        internal UpgradeEffects Effects { get; private set; }
+        internal RunLifecycle() { Effects = UpgradeEffects.Default; }
         private object current, restoring;
         private Arrival pending = Arrival.Fresh;
 
@@ -20,15 +22,17 @@ namespace GungeonLegacy
             pending = Arrival.Fresh;
         }
 
-        internal void Generating(object dungeon, bool resume)
+        internal void Generating(object dungeon, bool resume, float configured = 1, float saved = 1)
         {
             if (resume)
             {
+                Effects = new UpgradeEffects(saved);
                 restoring = dungeon;
                 pending = Arrival.Waiting;
             }
             else if (restoring != null && !ReferenceEquals(restoring, dungeon))
                 LeaveRun(); // abandoned load
+            if (pending == Arrival.Fresh) Effects = new UpgradeEffects(configured);
         }
 
         internal bool Restored(object dungeon)

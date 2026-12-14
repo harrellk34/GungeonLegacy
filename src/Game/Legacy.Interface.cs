@@ -23,7 +23,7 @@ public sealed partial class Legacy {
 
     private void Buy(Upgrade u) {
         if (saveBlocked || !shopOpen || !GameManager.HasInstance || !GameManager.Instance.IsFoyer || !Available(u)) return;
-        if (!progress.TryPurchase(u, delegate { dirty = true; return Save(); })) return;
+        if (!progress.TryPurchase(u, delegate { dirty = true; return Save(); },priceScale.Value)) return;
         lastNoticeBalance = progress.Balance;
         status = u.Name + " upgraded to rank " + Rank(u.Id) + ". Applies on next run.";
     }
@@ -43,9 +43,6 @@ public sealed partial class Legacy {
         shopper=p;shopOpen=true;lastOpen=Time.realtimeSinceStartup;scroll=Vector2.zero;p.SetInputOverride(Id);oldCursor=Cursor.visible;Cursor.visible=true;
     }
     private void CloseShop(){if(!shopOpen)return;shopOpen=false;Cursor.visible=oldCursor;if(shopper!=null)shopper.ClearInputOverride(Id);shopper=null;}
-    private string CurrentBonus(Upgrade u,int n) {
-        switch(u.Id){case "damage":return "+"+(n*5)+"%";case "fire":return "+"+(n*5)+"%";case "reload":return "-"+Math.Round(100-100/(1+n*.05))+"% reload time";case "health":return "+"+n+" hearts / "+(n*2)+" Robot armor";case "speed":return "+"+(n*3)+"%";case "accuracy":return "-"+(n*4)+"% spread";case "bossdamage":return "+"+(n*5)+"%";case "projectiles":return "+"+UpgradeEffects.ShadowBulletChance(n).ToString(Inv)+"% chance";case "money":return "+"+(n*10)+"%";case "ammo":return "+"+(n*10)+"% magazine size";case "regen":return n==0?"Locked":"Every "+(14-2*n)+" rooms";case "keys":return "+"+n+" keys";case "discount":return "-"+(n*3)+"%";case "loot":return (n*4)+"% chance";case "rainbow":return "+"+n+"% chance";case "starting":return new[]{"None","AK-47","AK-47 + Ammo Belt","AK-47 + Ammo Belt + Utility Belt"}[n];default:return n==0?"Locked":"Unlocked";}
-    }
     private Texture2D Swatch(int width,int height,Color edge,Color inside,Color highlight) {
         var t=new Texture2D(width,height,TextureFormat.RGBA32,false);t.filterMode=FilterMode.Point;t.wrapMode=TextureWrapMode.Clamp;
         for(int y=0;y<height;y++)for(int x=0;x<width;x++)t.SetPixel(x,y,x==0||y==0||x==width-1||y==height-1?edge:y==height-2?highlight:inside);
@@ -98,10 +95,11 @@ public sealed partial class Legacy {
         GUILayout.Space(5);int selected=GUILayout.Toolbar(tab,new[]{"COMBAT","UTILITY","FORTUNE"},tabStyle,GUILayout.Height(32));if(selected!=tab){tab=selected;scroll=Vector2.zero;}
         string group=new[]{"Combat","Utility","Fortune"}[tab];GUILayout.Space(4);
         scroll=GUILayout.BeginScrollView(scroll,GUILayout.ExpandHeight(true));
+        var preview = new UpgradeEffects(effectScale.Value);
         foreach(var u in UpgradeCatalog.All){if(u.Group!=group)continue;int n=Rank(u.Id);bool available=Available(u);GUILayout.BeginVertical(cardStyle);
-            GUILayout.BeginHorizontal();GUILayout.Label(u.Name.ToUpperInvariant(),labelStyle);GUILayout.FlexibleSpace();GUILayout.Label(n+" / "+u.Cap,goldStyle,GUILayout.Width(65));bool oldEnabled=GUI.enabled;GUI.enabled=!saveBlocked&&available&&n<u.Cap&&progress.Balance>=u.Cost(n)&&shopOpen;if(GUILayout.Button(!available?"UNAVAILABLE":n>=u.Cap?"MAXED":u.Cost(n).ToString("N0",Inv)+" SHARDS",buttonStyle,GUILayout.Width(145)))Buy(u);GUI.enabled=oldEnabled;GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();GUILayout.Label(u.Name.ToUpperInvariant(),labelStyle);GUILayout.FlexibleSpace();GUILayout.Label(n+" / "+u.Cap,goldStyle,GUILayout.Width(65));bool oldEnabled=GUI.enabled;GUI.enabled=!saveBlocked&&available&&n<u.Cap&&progress.Balance>=Scaling.Price(u,n,priceScale.Value)&&shopOpen;if(GUILayout.Button(!available?"UNAVAILABLE":n>=u.Cap?"MAXED":Scaling.Price(u,n,priceScale.Value).ToString("N0",Inv)+" SHARDS",buttonStyle,GUILayout.Width(145)))Buy(u);GUI.enabled=oldEnabled;GUILayout.EndHorizontal();
             GUILayout.Label(u.Desc,smallStyle);Rect bar=GUILayoutUtility.GetRect(10,6,GUILayout.ExpandWidth(true));Fill(bar,new Color32(24,19,32,255));Fill(new Rect(bar.x,bar.y,bar.width*n/u.Cap,bar.height),new Color32(172,118,207,255));
-            GUILayout.Label("NOW: "+CurrentBonus(u,n)+(n<u.Cap?"   |   NEXT: "+CurrentBonus(u,n+1):"   |   FULLY UPGRADED"),goldStyle);GUILayout.EndVertical();GUILayout.Space(4);}
+            GUILayout.Label("NOW: "+preview.Bonus(u,n)+(n<u.Cap?"   |   NEXT: "+preview.Bonus(u,n+1):"   |   FULLY UPGRADED"),goldStyle);GUILayout.EndVertical();GUILayout.Space(4);}
         GUILayout.EndScrollView();GUILayout.Label(status.Length>0?status:"The past is never lost. Your progress survives death.",smallStyle);GUILayout.EndArea();
     }
 }

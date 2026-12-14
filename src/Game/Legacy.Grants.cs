@@ -10,12 +10,13 @@ public sealed partial class Legacy {
         nextGrant = Time.realtimeSinceStartup + 5;
         string key = progress.RunKey + ":" + ((int)g.Dungeon.tileIndices.tilesetId).ToString(Inv)
             + ":" + g.CurrentFloor.ToString(Inv);
+        int keys = run.Effects.Keys(Rank("keys"));
         bool changed = false;
-        if (Rank("keys") > 0 && !progress.FloorGrants.Contains(key)) {
+        if (keys > 0 && !progress.FloorGrants.Contains(key)) {
             try {
                 changed = Grants.Floor(progress,key,delegate {
                     var shared = p.carriedConsumables;
-                    int total = shared.KeyBullets + Rank("keys");
+                    int total = shared.KeyBullets + keys;
                     // The native setter updates the backing field before notifying the HUD.
                     try { shared.KeyBullets = total; }
                     catch (Exception error) {
@@ -24,7 +25,7 @@ public sealed partial class Legacy {
                     }
                     return shared.KeyBullets == total;
                 });
-                if (changed) DebugLog("Floor keys +" + Rank("keys") + " total=" + p.carriedConsumables.KeyBullets);
+                if (changed) DebugLog("Floor keys +" + keys + " total=" + p.carriedConsumables.KeyBullets);
                 else Logger.LogWarning("Key delivery pending; will retry");
             } catch (Exception error) { Logger.LogWarning("Key delivery pending: " + error); }
         }
@@ -43,7 +44,7 @@ public sealed partial class Legacy {
             }
         }
         if (changed) { dirty = true; Save(); }
-        if (progress.PendingStarter == 0 && (Rank("keys") == 0 || progress.FloorGrants.Contains(key)))
+        if (progress.PendingStarter == 0 && (keys == 0 || progress.FloorGrants.Contains(key)))
             nextGrant = float.PositiveInfinity;
     }
 
@@ -51,7 +52,7 @@ public sealed partial class Legacy {
         if (part == Grants.Armor) {
             if (p.characterIdentity != PlayableCharacters.Robot) return false;
             var hp = p.healthHaver;
-            float total = hp.Armor + 2 * Rank("health");
+            float total = hp.Armor + run.Effects.Armor(Rank("health"));
             try { hp.Armor = total; }
             catch (Exception error) {
                 if (hp.Armor != total) throw;

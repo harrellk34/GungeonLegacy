@@ -16,15 +16,24 @@ public sealed partial class Legacy : BaseUnityPlugin {
     private bool dirty, saveBlocked, shuttingDown;
     private float nextSave;
     private ConfigEntry<bool> diagnostics;
+    private ConfigEntry<float> priceScale, effectScale, duration;
 
     internal bool ShuttingDown {get{return shuttingDown;}}
     internal int Rank(string id) {return progress.Rank(id);}
     private void Awake() {
         Instance=this;
         rewardScale=Config.Bind("Progression","RewardMultiplier",1f,"Scales permanent currency income, 0.1 to 10. Default is long progression.");
+        priceScale=Config.Bind("Progression","CostMultiplier",1f,"Future purchase prices, 0.25 to 10.");
+        effectScale=Config.Bind("Progression","EffectMultiplier",1f,"Upgrade contributions on the next fresh run, 0.25 to 5.");
+        duration=Config.Bind("Interface","NotificationSeconds",3f,"Duration of new shard notices, 1 to 10 seconds.");
         hudEnabled=Config.Bind("Interface","ShowHud",true,"Enable the in-run shard display (see HudMode).");
         hudMode=Config.Bind("Interface","HudMode","Rewards","Rewards = show briefly after room/boss clears; Always = compact counter on right; Hidden = no in-run counter.");
         diagnostics=Config.Bind("Testing","Diagnostics",false,"Log applied stats, gun capacity and special upgrade events to LogOutput.log.");
+        rewardScale.Value = Scaling.Income(rewardScale.Value);
+        priceScale.Value = Scaling.Prices(priceScale.Value);
+        effectScale.Value = Scaling.Effect(effectScale.Value);
+        duration.Value = Scaling.Seconds(duration.Value);
+        hudMode.Value = Scaling.Hud(hudMode.Value);
         savePath=Path.Combine(Paths.ConfigPath,"GungeonLegacy.progress.txt");
         Load();lastNoticeBalance=progress.Balance;
         InstallPatches();

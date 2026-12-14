@@ -60,7 +60,7 @@ public sealed partial class Legacy {
                                 StaticReferenceManager.DChestsSpawnedInTotal >= 2);
                             if (original == Quality.D && StaticReferenceManager.DChestsSpawnedOnFloor >= 1 &&
                                 tile != Tileset.CASTLEGEON) original = Quality.C;
-                            target = (Quality)ChestRules.Upgrade((int)original.Value,rank,mod.chestRolls.Next(100));
+                            target = (Quality)ChestRules.Upgrade((int)original.Value,rank,mod.chestRolls.NextDouble()*100,mod.run.Effects);
                         }
                     }
                 }
@@ -90,7 +90,7 @@ public sealed partial class Legacy {
             (chest.contents != null && chest.contents.Count > 0);
         Quality actual = chest.lootTable == null ? Quality.EXCLUDED : manager.GetQualityFromChest(chest);
         if (Rank("rainbow") > 0 && ChestRules.CanConvert((int)actual,special || lockOverride,fixedContents,questPossible)
-            && ChestRules.Rainbow(Rank("rainbow"),chestRolls.Next(100)))
+            && ChestRules.Rainbow(Rank("rainbow"),chestRolls.NextDouble()*100,run.Effects))
             chest.BecomeRainbowChest();
         if (!diagnostics.Value) return;
         DebugLog("Floor chest base=" + original + " requested=" + target + " native=" + actual +

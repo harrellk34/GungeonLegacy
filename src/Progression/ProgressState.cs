@@ -15,6 +15,7 @@ namespace GungeonLegacy
         internal string RunKey = "";
         internal string StarterGrant = "";
         internal int RegenRooms, PendingStarter;
+        internal float RunEffect = 1;
         internal readonly HashSet<string> FloorGrants = new HashSet<string>();
 
         internal int Rank(string id)
@@ -32,17 +33,19 @@ namespace GungeonLegacy
         internal void StartRun(string key)
         {
             RunKey = key;
+            RunEffect = 1;
             StarterGrant = "";
             RegenRooms = PendingStarter = 0;
             FloorGrants.Clear();
         }
 
-        internal bool Arrive(Arrival arrival, bool grants, bool robot)
+        internal bool Arrive(Arrival arrival, bool grants, bool robot, float effect = 1)
         {
             if (arrival == Arrival.Waiting || arrival == Arrival.SameFloor) return false;
             if (arrival == Arrival.Fresh || RunKey.Length == 0)
             {
                 StartRun(Guid.NewGuid().ToString("N"));
+                RunEffect = Scaling.Effect(effect);
                 if (arrival == Arrival.Fresh && grants)
                     PendingStarter = Grants.StarterMask(Rank("starting"), robot && Rank("health") > 0);
                 return true;
@@ -67,9 +70,8 @@ namespace GungeonLegacy
 
         internal static int ScaleReward(int amount, float multiplier)
         {
-            if (float.IsNaN(multiplier) || float.IsInfinity(multiplier)) multiplier = 1f;
-            float scale = Math.Max(.1f, Math.Min(10f, multiplier));
-            return Math.Max(1, (int)Math.Round(amount * scale));
+            float scale = Scaling.Income(multiplier);
+            return Math.Max(1, (int)Math.Round(amount * scale,MidpointRounding.ToEven));
         }
 
         internal void Credit(int amount)
@@ -78,12 +80,12 @@ namespace GungeonLegacy
             Earned += amount;
         }
 
-        internal bool TryPurchase(Upgrade upgrade, Func<bool> save)
+        internal bool TryPurchase(Upgrade upgrade, Func<bool> save, float priceScale = 1)
         {
             int rank = Rank(upgrade.Id);
             if (rank >= upgrade.Cap) return false;
 
-            long cost = upgrade.Cost(rank);
+            long cost = Scaling.Price(upgrade,rank,priceScale);
             if (Balance < cost) return false;
 
             Balance -= cost;

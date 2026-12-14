@@ -41,6 +41,9 @@ namespace GungeonLegacy
                 StarterGrant = ReadField(fields, "starter"),
                 RegenRooms = (int)Math.Min(12, ReadNumber(fields, "regenRooms"))
             };
+            string effect;
+            if (fields.TryGetValue("runEffect",out effect))
+                progress.RunEffect = Scaling.Effect(Scaling.Number(effect,1));
             if (progress.Balance > progress.Earned) throw new InvalidDataException("Balance exceeds earned");
 
             foreach (string key in ReadField(fields, "floors").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
@@ -83,6 +86,8 @@ namespace GungeonLegacy
             };
             foreach (var upgrade in UpgradeCatalog.All)
                 lines.Add("rank." + upgrade.Id + "=" + progress.Rank(upgrade.Id).ToString(Invariant));
+            if (progress.RunEffect != 1)
+                lines.Add("runEffect=" + progress.RunEffect.ToString("R",Invariant));
             if (progress.PendingStarter != 0)
                 lines.Add("pendingStarter=" + progress.PendingStarter.ToString(Invariant));
             return lines.ToArray();

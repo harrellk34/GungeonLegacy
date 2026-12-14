@@ -89,7 +89,7 @@ public sealed partial class Legacy {
     public static void Generating(Dungeon __instance, MidGameSaveData __0) {
         var mod = Running;
         if (mod == null) return;
-        mod.run.Generating(__instance,__0 != null);
+        mod.run.Generating(__instance,__0 != null,mod.effectScale.Value,mod.progress.RunEffect);
         mod.DebugLog("Generating dungeon; native restore=" + (__0 != null));
     }
 
