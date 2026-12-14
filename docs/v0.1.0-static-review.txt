@@ -1,0 +1,2 @@
+Static checks passed: 18 unique upgrades; 207 ranks; maximum total cost 130,570 shards; all referenced PlayerStats.StatType values present in provided game assemblies; selected game APIs verified from metadata and IL; C# delimiters balanced; starting item IDs checked.
+Not performed: C# compilation, Windows installer execution, Unity runtime smoke test, mod compatibility testing.
