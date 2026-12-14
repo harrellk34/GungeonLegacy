@@ -54,6 +54,20 @@ $rsp=Join-Path $outDir 'compile.rsp'
 $refs=@(Get-ChildItem -LiteralPath $managed -Filter '*.dll' -File | ForEach-Object { $_.FullName })
 $refs+=@(Join-Path $core 'BepInEx.dll'; Join-Path $core '0Harmony.dll')
 $lines=@('/nologo','/target:library','/nostdlib+','/langversion:5','/optimize+',('/out:"'+$out+'"'))
+# Use the public Gunfiguration API only when both references are available.
+$plugins = Join-Path $bep 'plugins'
+if (Test-Path -LiteralPath $plugins) {
+    $gunfig = @(Get-ChildItem -LiteralPath $plugins -Recurse -File -Filter 'Gunfig.dll')
+    $mtg = @(Get-ChildItem -LiteralPath $plugins -Recurse -File -Filter 'ModTheGungeonAPI.dll')
+    if ($gunfig.Count -eq 1 -and $mtg.Count -eq 1) {
+        $refs += @($gunfig[0].FullName, $mtg[0].FullName)
+        $lines += '/define:GUNFIG'
+        Write-Host 'Including Gunfiguration menu support.'
+    }
+}
+if ($lines -notcontains '/define:GUNFIG') {
+    Write-Warning 'Building BepInEx configuration only. For the menu install Gunfig 1.2.0 and its API dependency.'
+}
 $lines+=@($refs | ForEach-Object { '/reference:"'+$_+'"' })
 $sources=@(Get-ChildItem -LiteralPath (Join-Path $here 'src') -Recurse -Filter '*.cs' -File | Sort-Object FullName)
 if ($sources.Count -eq 0) { throw 'No C# source files found under src.' }
