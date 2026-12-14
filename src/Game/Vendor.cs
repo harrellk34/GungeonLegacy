@@ -5,6 +5,7 @@ namespace GungeonLegacy {
 public sealed class Vendor : MonoBehaviour,IPlayerInteractable {
     private Legacy mod;private RoomHandler room;private Dungeon owningDungeon;private bool registered;
     private readonly Sprite[] frames=new Sprite[3];private readonly Texture2D[] textures=new Texture2D[3];private SpriteRenderer render;
+    internal bool BelongsTo(Dungeon dungeon) { return registered && owningDungeon==dungeon; }
     internal void Setup(Legacy owner,RoomHandler r,Dungeon d){mod=owner;room=r;owningDungeon=d;room.RegisterInteractable(this);registered=true;MakeArt();}
     private void MakeArt(){
         string[][] art={new string[]{"........................",".........OOOOOO.........","........OOPPPPOO........",".......OOPPHHPPOO.......","......OOPHHPPHHPOO......","......OPHPPDDDPVPO......",".....OOPHPDDDDDVPO......",".....OPHPDFFFFDDVOO.....",".....OPPPDEFFWFDVPO.....","......PPDDEFFWFDPPO.....","......OPDDFFFFFDPO......","......OPPDDDFDDPPO......","......OOPPDDDDPPOO......",".....OOGPPPPPPPPGOO.....",".....OODGGPPDDGGVOO.....","....OODDPPGOEOVVVGGGG...","....OODPVPPOEOBVHVDOG...","....OODPVPPPPBVVHVGGGGG.","....OOOOOOOBBVVVHVOLLLO.","....OOOGGGBOPVVVHVOLELO.","....OOOTTETOPVVVHVOLELO.","....OOOTTTTOPVVVHVOLELO.","....OOOOOOOOPVVVVVOLLLO.","....OODPPPPPPDVVVVGGGGG.","....OOOOBBODDOOBBODOO...","...SSSOOOOODOOOOOOOSSS..","...SSSSOOOOOOOOOOOSSSS..","......SSSSSSSSSSSSS....."},

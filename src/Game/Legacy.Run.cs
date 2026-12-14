@@ -39,8 +39,9 @@ public sealed partial class Legacy {
             notice = "";
             noticeUntil = 0;
             lastNoticeBalance = progress.Balance;
+            if (vendor != null && !vendor.BelongsTo(g.Dungeon)) { vendor.Release(); Destroy(vendor.gameObject); vendor=null; }
             if (shopOpen && (shopper == null || shopper != p || vendor == null)) CloseShop();
-            if (p != null && p.AcceptingAnyInput && p.CurrentRoom != null && vendor == null) CreateVendor(p,g);
+            if (p != null && p.AcceptingAnyInput && p.CurrentRoom != null && vendor == null) CreateVendor(g);
             return;
         }
         CloseShop();

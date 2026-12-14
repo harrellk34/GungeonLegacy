@@ -28,15 +28,44 @@ public sealed partial class Legacy {
         status = u.Name + " upgraded to rank " + Rank(u.Id) + ". Applies on next run.";
     }
 
-    private void CreateVendor(PlayerController p,GameManager g) {
-        if(g.Dungeon==null||g.Dungeon.data==null)return;
-        Vector2 center=p.CenterPosition;Vector2 place=center;bool found=false;
-        Vector2[] offsets={new Vector2(3,0),new Vector2(-3,0),new Vector2(0,3),new Vector2(0,-3),new Vector2(2,2),new Vector2(-2,2),new Vector2(2,-2),new Vector2(-2,-2)};
-        foreach(var offset in offsets){var pt=center+offset;int x=Mathf.FloorToInt(pt.x),y=Mathf.FloorToInt(pt.y);var d=g.Dungeon.data;var cell=d.GetCellSafe(x,y);if(cell==null||cell.type!=CellType.FLOOR||cell.isOccupied||d.GetAbsoluteRoomFromPosition(new IntVector2(x,y))!=p.CurrentRoom)continue;
-            if(p.CurrentRoom.GetNearestInteractable(pt,1.5f,p)!=null)continue;place=new Vector2(x+.5f,y+.5f);found=true;break;}
-        if(!found)return;
-        var obj=new GameObject("Legacy Archivist");obj.transform.position=new Vector3(place.x,place.y,p.transform.position.z);obj.layer=p.sprite!=null?p.sprite.gameObject.layer:p.gameObject.layer;
-        vendor=obj.AddComponent<Vendor>();vendor.Setup(this,p.CurrentRoom,g.Dungeon);
+    private float retrySite;
+    private void CreateVendor(GameManager g) {
+        if(g.Dungeon==null || g.Dungeon.data==null || Time.realtimeSinceStartup<retrySite) return;
+        retrySite=Time.realtimeSinceStartup+3;
+        var data=g.Dungeon.data;
+        foreach (var room in data.rooms) {
+            if (room==null || room.GetRoomName()!="Gungeon_Foyer") continue;
+            var origin=room.area.basePosition;
+            int x,y;
+            bool found=ArchivistSite.Choose(delegate(int dx,int dy) {
+                var pos=new IntVector2(origin.x+dx,origin.y+dy);
+                var cell=data.GetCellSafe(pos.x,pos.y);
+                return cell!=null && cell.type==CellType.FLOOR && !cell.isOccupied &&
+                       data.GetAbsoluteRoomFromPosition(pos)==room;
+            },delegate(int dx,int dy) {
+                var point=new Vector2(origin.x+dx+.5f,origin.y+dy+.5f);
+                foreach (var item in room.GetRoomInteractables()) {
+                    var actor=item as Component;
+                    if (actor!=null && actor.gameObject.activeInHierarchy &&
+                        (Vector2.Distance(actor.transform.position,point)<3 ||
+                         item.GetDistanceToPoint(point)<2.5f)) return false;
+                }
+                return true;
+            },out x,out y);
+            if (!found) return;
+            var obj=new GameObject("Legacy Archivist");
+            obj.transform.position=new Vector3(origin.x+x+.5f,origin.y+y+.5f,0);
+            try {
+                var npc=obj.AddComponent<Vendor>();
+                npc.Setup(this,room,g.Dungeon);
+                vendor=npc;
+                DebugLog("Archivist registered at "+obj.transform.position);
+            } catch(Exception error) {
+                Destroy(obj);
+                Logger.LogError("Archivist setup failed: "+error);
+            }
+            return;
+        }
     }
     internal void OpenShop(PlayerController p) {
         if(p==null||!GameManager.HasInstance||!GameManager.Instance.IsFoyer||vendor==null||vendor.GetDistanceToPoint(p.CenterPosition)>2.1f||shopOpen||Time.realtimeSinceStartup-lastOpen<.3f)return;

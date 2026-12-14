@@ -10,7 +10,7 @@ internal static class Program
     {
         Action[] tests =
         {
-            CatalogAndPriceCurves, StatScaling, EchoRoundsUsesNativePercentagePoints,
+            ArchivistPlacement, CatalogAndPriceCurves, StatScaling, EchoRoundsUsesNativePercentagePoints,
             CreditsAndRewardScaling, PurchasePersistsBeforeReportingSuccess,
             InsufficientCurrencySkipsWrite, MaximumRankSkipsWrite,
             FailedSaveRollsBackPurchase, WriteExceptionRollsBackPurchase,
@@ -38,6 +38,22 @@ internal static class Program
         }
         Console.WriteLine("{0}/{1} progression tests passed", tests.Length - failures, tests.Length);
         return failures == 0 ? 0 : 1;
+    }
+
+    private static void ArchivistPlacement()
+    {
+        int x,y;
+        Func<int,int,bool> open = (a,b) => true;
+        Equal(true,ArchivistSite.Choose(open,open,out x,out y),"preferred site");
+        Equal(40,x,"rug x"); Equal(9,y,"rug y");
+        for (int visit=0;visit<3;visit++) {
+            Equal(true,ArchivistSite.Choose((a,b) => a!=42 || b!=10,open,out x,out y),"blocked prop corner");
+            Equal(35,x,"stable second choice"); Equal(8,y,"second row");
+        }
+        Equal(true,ArchivistSite.Choose(open,(a,b) => b<8,out x,out y),"occupied by merchants");
+        Equal(6,y,"third choice");
+        Equal(false,ArchivistSite.Choose(open,(a,b) => false,out x,out y),"no forced overlap");
+        Equal(false,ArchivistSite.Choose((a,b) => false,open,out x,out y),"no floor");
     }
 
     private static void CatalogAndPriceCurves()

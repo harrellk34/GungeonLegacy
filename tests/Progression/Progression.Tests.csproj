@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/Progression/*.cs" Link="Progression/%(Filename)%(Extension)" />
+    <Compile Include="../../src/Game/ArchivistSite.cs" Link="ArchivistSite.cs" />
     <None Update="prototype-schema-v1.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
