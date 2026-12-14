@@ -57,6 +57,6 @@ public sealed partial class Legacy : BaseUnityPlugin {
     private void DebugLog(string text){if(diagnostics!=null&&diagnostics.Value)Logger.LogInfo("[Diagnostics] "+text);}
     private void SaveIfDirty(){if(dirty)Save();}
     private void OnApplicationQuit(){shuttingDown=true;SaveIfDirty();}
-    private void OnDestroy(){CloseShop();SaveIfDirty();if(!shuttingDown)DetachPlayers();if(vendor!=null){vendor.Release();Destroy(vendor.gameObject);}if(harmony!=null)harmony.UnpatchSelf();foreach(var tex in uiTextures)if(tex!=null)Destroy(tex);if(Instance==this)Instance=null;}
+    private void OnDestroy(){CloseShop();SaveIfDirty();if(!shuttingDown)DetachPlayers();if(vendor!=null){vendor.Release();Destroy(vendor.gameObject);}RemoveGroup(chestHooks);RemoveGroup(runHooks);foreach(var tex in uiTextures)if(tex!=null)Destroy(tex);if(Instance==this)Instance=null;}
 }
 }

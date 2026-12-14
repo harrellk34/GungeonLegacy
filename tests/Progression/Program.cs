@@ -15,7 +15,8 @@ internal static class Program
             InsufficientCurrencySkipsWrite, MaximumRankSkipsWrite,
             FailedSaveRollsBackPurchase, WriteExceptionRollsBackPurchase,
             PrototypeSaveRoundTrip, MissingAndBackupSaves, MalformedAndCorruptSaves,
-            RankValidation, FreshRunPreservesProgression
+            RankValidation, FreshRunPreservesProgression,
+            ChestProbabilities, ChestEligibility, ModeEligibility, DuplicateEvents
         };
 
         int failures = 0;
@@ -295,6 +296,60 @@ internal static class Program
         Equal(1370L, progress.Balance, "new run preserves balance");
         Equal(3, progress.Rank("projectiles"), "new run preserves ranks");
         Equal(172L, progress.Kills, "new run preserves lifetime kills");
+    }
+
+
+    private static void ChestProbabilities()
+    {
+        for (int rank = 0; rank <= 11; ++rank)
+        {
+            var rolls = Enumerable.Range(0,100);
+            Equal(4 * Math.Min(rank,10), rolls.Count(i => ChestRules.Upgrade(1,rank,i) == 2), "quality percent");
+            Equal(Math.Min(rank,5), rolls.Count(i => ChestRules.Rainbow(rank,i)), "rainbow percent");
+        }
+        foreach (int q in new[] {-100,-50,0,1,2,3,4,5,6})
+        {
+            Equal(q >= 1 && q <= 4 ? q+1 : q, ChestRules.Upgrade(q,1,3), "one tier");
+            Equal(q, ChestRules.Upgrade(q,1,4), "exact threshold");
+            Equal(q >= 1 && q <= 5, ChestRules.CanConvert(q,false,false,false), "ordinary tier");
+        }
+    }
+
+    private static void ChestEligibility()
+    {
+        Equal(true, ChestRules.OrdinarySource(true,false,false), "floor reward");
+        Equal(false, ChestRules.OrdinarySource(false,false,false), "other source");
+        Equal(false, ChestRules.OrdinarySource(true,true,false), "override");
+        Equal(false, ChestRules.OrdinarySource(true,false,true), "manifest");
+        Equal(false, ChestRules.CanConvert(3,true,false,false), "special");
+        Equal(false, ChestRules.CanConvert(3,false,true,false), "fixed loot");
+        Equal(false, ChestRules.CanConvert(3,false,false,true), "quest at open");
+    }
+
+    private static void ModeEligibility()
+    {
+        foreach (FloorKind floor in Enum.GetValues(typeof(FloorKind)))
+        foreach (bool standard in new[] {true,false})
+        foreach (bool seeded in new[] {true,false})
+        foreach (bool rainbow in new[] {true,false})
+        {
+            var rules = new GameplayRules(floor,standard,seeded,rainbow);
+            bool active = standard && !seeded && floor != FloorKind.Unsupported;
+            Equal(active,rules.Active,"gameplay");
+            Equal(active && floor == FloorKind.Ordinary,rules.Grants,"equipment and keys");
+            Equal(rules.Grants && !rainbow,rules.Chests,"loot");
+        }
+    }
+
+    private static void DuplicateEvents()
+    {
+        var seen = new OncePerFloor<object>();
+        object target = new object();
+        Equal(true,seen.First(target),"first");
+        Equal(false,seen.First(target),"duplicate");
+        Equal(true,seen.First(new object()),"distinct");
+        seen.Reset();
+        Equal(true,seen.First(target),"next floor");
     }
 
     private static Upgrade Ballistics() { return UpgradeCatalog.All.Single(upgrade => upgrade.Id == "damage"); }

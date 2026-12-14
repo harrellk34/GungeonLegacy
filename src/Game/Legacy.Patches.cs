@@ -1,48 +1,83 @@
 using System;
 using System.Reflection;
+using Dungeonator;
 using HarmonyLib;
 
 namespace GungeonLegacy {
 public sealed partial class Legacy {
-    private Harmony harmony;
-    private bool lootPatch, rainbowPatch;
+    private Harmony chestHooks, runHooks;
+    private bool chestPatch, runPatch;
+
+    private static MethodInfo Native(Type type, string name, Type result, params Type[] args) {
+        var method = type.GetMethod(name,BindingFlags.Public | BindingFlags.NonPublic |
+            BindingFlags.Instance | BindingFlags.DeclaredOnly,null,args,null);
+        if (method == null || method.ReturnType != result)
+            throw new MissingMethodException(type.FullName,name);
+        return method;
+    }
+
+    private static HarmonyMethod Hook(string name) {
+        var method = typeof(Legacy).GetMethod(name,BindingFlags.Public | BindingFlags.Static);
+        if (method == null) throw new MissingMethodException(typeof(Legacy).FullName,name);
+        return new HarmonyMethod(method);
+    }
+
+    private bool InstallGroup(Harmony group, Action install) {
+        try {
+            install();
+            DebugLog("Installed " + group.Id);
+            return true;
+        } catch (Exception e) {
+            Logger.LogError(group.Id + " disabled; patch installation failed: " + e);
+            RemoveGroup(group);
+            return false;
+        }
+    }
+
+    private void RemoveGroup(Harmony group) {
+        if (group == null) return;
+        try { group.UnpatchSelf(); }
+        catch (Exception e) { Logger.LogError("Could not remove " + group.Id + ": " + e); }
+    }
 
     private void InstallPatches() {
-        harmony=new Harmony(Id);
-        try {
-            Patch(typeof(FloorRewardData),"GetRandomTargetQuality",null,"QualityPostfix");
-            Patch(typeof(FloorRewardData),"GetRandomRoomTargetQuality",null,"QualityPostfix");
-            lootPatch=true;
-        } catch(Exception e) {Logger.LogWarning("Chest quality upgrades unavailable: "+e);}
-        try {
-            Patch(typeof(RewardManager),"GenerationSpawnRewardChestAt",null,"RainbowPostfix");
-            rainbowPatch=true;
-        } catch(Exception e) {Logger.LogWarning("Rainbow upgrades unavailable: "+e);}
-        try {
-            Patch(typeof(GameManager),"QuickRestart","RestartPrefix",null);
-            Patch(typeof(GameManager),"DelayedLoadMidgameSave","ResumePrefix",null);
-            Patch(typeof(GameManager),"GeneratePlayersFromMidGameSave","ResumePrefix",null);
-        } catch(Exception e) {Logger.LogWarning("Run tracking patch incomplete: "+e);}
+        chestHooks = new Harmony(Id + ".chests");
+        chestPatch = InstallGroup(chestHooks,delegate {
+            var data = Native(typeof(RewardManager),"GetRewardDataForFloor",typeof(FloorRewardData),
+                typeof(GlobalDungeonData.ValidTilesets));
+            floorData = (FloorData)Delegate.CreateDelegate(typeof(FloorData),data);
+            chestHooks.Patch(Native(typeof(FloorChestPlacer),"ConfigureOnPlacement",typeof(void),
+                typeof(RoomHandler)),transpiler:Hook("ScopePlacement"));
+        });
+        runHooks = new Harmony(Id + ".run");
+        runPatch = InstallGroup(runHooks,delegate {
+            runHooks.Patch(Native(typeof(GameManager),"QuickRestart",typeof(void),typeof(QuickRestartOptions)),
+                prefix:Hook("RestartPrefix"));
+            runHooks.Patch(Native(typeof(GameManager),"DelayedLoadMidgameSave",typeof(void),typeof(float),
+                typeof(MidGameSaveData)),prefix:Hook("ResumePrefix"));
+            runHooks.Patch(Native(typeof(GameManager),"GeneratePlayersFromMidGameSave",typeof(void),
+                typeof(MidGameSaveData)),prefix:Hook("ResumePrefix"));
+        });
     }
-    private void Patch(Type type,string name,string prefix,string postfix) {
-        MethodInfo method=type.GetMethod(name,BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static);
-        if(method==null)throw new MissingMethodException(type.Name+"."+name);
-        harmony.Patch(method,prefix==null?null:new HarmonyMethod(typeof(Legacy).GetMethod(prefix)),postfix==null?null:new HarmonyMethod(typeof(Legacy).GetMethod(postfix)));
+
+    public static void RestartPrefix() {
+        var mod = Instance;
+        if (mod == null || !mod.runPatch) return;
+        mod.SaveIfDirty();
+        mod.newRunPending = true;
+        mod.resumePending = false;
     }
-    private bool CanRollLoot() {if(saveBlocked||!GameManager.HasInstance)return false;var g=GameManager.Instance;return (!g.IsFoyer||g.IsLoadingLevel)&&!g.IsSeeded&&g.GeneratingLevelOverrideState==GameManager.LevelOverrideState.NONE&&GameStatsManager.HasInstance&&!GameStatsManager.Instance.IsRainbowRun;}
-    public static void QualityPostfix(ref PickupObject.ItemQuality __result) {
-        var m=Instance;if(m==null||!m.lootPatch||!m.CanRollLoot())return;
-        if(__result>=PickupObject.ItemQuality.D&&__result<PickupObject.ItemQuality.S && m.Rank("loot")>0 && UnityEngine.Random.value<m.Rank("loot")*.04f) {var old=__result;__result=(PickupObject.ItemQuality)((int)__result+1);m.DebugLog("Loot quality roll: "+old+" -> "+__result);}
+
+    public static void ResumePrefix() {
+        var mod = Instance;
+        if (mod == null || !mod.runPatch) return;
+        mod.resumePending = true;
+        mod.newRunPending = false;
     }
-    public static void RainbowPostfix(RewardManager __instance,Chest __result) {
-        var m=Instance;if(m==null||!m.rainbowPatch||!m.CanRollLoot()||m.Rank("rainbow")==0||__result==null)return;
-        if(__result.IsRainbowChest||__result.IsMimic||__result.IsGlitched||__result.IsMirrorChest||__result.ChestIdentifier!=Chest.SpecialChestIdentifier.NORMAL||__result.lootTable==null||(__result.forceContentIds!=null&&__result.forceContentIds.Count>0))return;
-        var quality=__instance.GetQualityFromChest(__result);
-        if(quality<PickupObject.ItemQuality.D||quality>PickupObject.ItemQuality.S)return;
-        if(UnityEngine.Random.value<m.Rank("rainbow")*.01f) {__result.BecomeRainbowChest();m.DebugLog("Reward chest rainbow conversion; IsRainbowChest="+__result.IsRainbowChest);}
+
+    private bool Available(Upgrade u) {
+        if (u.Id == "loot" || u.Id == "rainbow") return chestPatch;
+        return runPatch || (u.Id != "starting" && u.Id != "keys" && u.Id != "health");
     }
-    public static void RestartPrefix(){if(Instance!=null){Instance.SaveIfDirty();Instance.newRunPending=true;Instance.resumePending=false;}}
-    public static void ResumePrefix(){if(Instance!=null){Instance.resumePending=true;Instance.newRunPending=false;}}
-    private bool Available(Upgrade u){return (u.Id!="loot"||lootPatch)&&(u.Id!="rainbow"||rainbowPatch);}
 }
 }
