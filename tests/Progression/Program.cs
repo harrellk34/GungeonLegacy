@@ -16,6 +16,7 @@ internal static class Program
             FailedSaveRollsBackPurchase, WriteExceptionRollsBackPurchase,
             PrototypeSaveRoundTrip, MissingAndBackupSaves, MalformedAndCorruptSaves,
             RankValidation, FreshRunPreservesProgression,
+            SettingBounds, ScaledStats, DiscreteBenefits, BonusOdds, PriceAndRewardRules, RunScalePersistence, ShopPreviews,
             SnapshotReceipts,
             RunTransitions, GrantRetries, PendingGrantCompatibility, CoopEconomy, WoundedResume,
             ChestProbabilities, ChestEligibility, ModeEligibility, DuplicateEvents
@@ -81,18 +82,18 @@ internal static class Program
 
     private static void StatScaling()
     {
-        Scaling(UpgradeEffects.Default.Damage, 20, 2f, 40, 3f);
-        Scaling(UpgradeEffects.Default.FireRate, 10, 1.5f, 20, 2f);
-        Scaling(UpgradeEffects.Default.ReloadTime, 5, .8f, 20, .5f);
-        Scaling(UpgradeEffects.Default.MovementSpeed, 10, 1.3f, 20, 1.6f);
-        Scaling(UpgradeEffects.Default.Spread, 5, .8f, 10, .6f);
-        Scaling(UpgradeEffects.Default.BossDamage, 5, 1.25f, 10, 1.5f);
-        Scaling(UpgradeEffects.Default.EnemyMoney, 10, 2f, 20, 3f);
-        Scaling(UpgradeEffects.Default.MagazineCapacity, 10, 2f, 20, 3f);
-        Scaling(UpgradeEffects.Default.ShopPrice, 5, .85f, 10, .7f);
+        CheckScaling(UpgradeEffects.Default.Damage, 20, 2f, 40, 3f);
+        CheckScaling(UpgradeEffects.Default.FireRate, 10, 1.5f, 20, 2f);
+        CheckScaling(UpgradeEffects.Default.ReloadTime, 5, .8f, 20, .5f);
+        CheckScaling(UpgradeEffects.Default.MovementSpeed, 10, 1.3f, 20, 1.6f);
+        CheckScaling(UpgradeEffects.Default.Spread, 5, .8f, 10, .6f);
+        CheckScaling(UpgradeEffects.Default.BossDamage, 5, 1.25f, 10, 1.5f);
+        CheckScaling(UpgradeEffects.Default.EnemyMoney, 10, 2f, 20, 3f);
+        CheckScaling(UpgradeEffects.Default.MagazineCapacity, 10, 2f, 20, 3f);
+        CheckScaling(UpgradeEffects.Default.ShopPrice, 5, .85f, 10, .7f);
     }
 
-    private static void Scaling(Func<int, float> effect, int sampleRank, float sample, int cap, float max)
+    private static void CheckScaling(Func<int, float> effect, int sampleRank, float sample, int cap, float max)
     {
         Near(1f, effect(0), effect.Method.Name + " at rank zero");
         Near(sample, effect(sampleRank), effect.Method.Name + " at intermediate rank");
@@ -472,6 +473,159 @@ internal static class Program
         Equal(32,state.RunKey.Length,"repair missing run identifier");
         Equal(0,state.PendingStarter,"no inferred grants after recovery");
         Equal(1370L,state.Balance,"wallet preserved");
+    }
+
+
+    private static void SettingBounds()
+    {
+        foreach (float value in new[] {float.NaN,float.PositiveInfinity,float.NegativeInfinity})
+        {
+            Near(1,Scaling.Income(value),"income fallback");
+            Near(1,Scaling.Prices(value),"price fallback");
+            Near(1,new UpgradeEffects(value).Scale,"effect fallback");
+            Near(3,Scaling.Seconds(value),"time fallback");
+        }
+        foreach (string text in new[] {null,"","not numeric","NaN","Infinity","-Infinity","1,5"})
+            Near(3,Scaling.Number(text,3),"missing or invalid number");
+        Near(1.25f,Scaling.Number("1.25",1),"invariant parsing");
+        Near(.1f,Scaling.Income(-4),"legacy income floor");
+        Near(10,Scaling.Income(20),"income ceiling");
+        Near(.25f,Scaling.Prices(-1),"cost floor");
+        Near(10,Scaling.Prices(20),"cost ceiling");
+        Near(.25f,new UpgradeEffects(0).Scale,"effect floor");
+        Near(5,new UpgradeEffects(6).Scale,"effect ceiling");
+        Near(1,Scaling.Seconds(-1),"minimum seconds");
+        Near(10,Scaling.Seconds(11),"maximum seconds");
+        Equal("Rewards",Scaling.Hud(null),"missing HUD");
+        Equal("Rewards",Scaling.Hud("bad"),"invalid HUD");
+        Equal("Hidden",Scaling.Hud("hidden"),"HUD case");
+        Equal("Always",Scaling.Hud("Always"),"always HUD");
+    }
+
+    private static void ScaledStats()
+    {
+        foreach (float scale in new[] {.25f,.5f,1f,1.25f,2f,5f})
+        {
+            var e = new UpgradeEffects(scale);
+            Near(1 + 2*scale,e.Damage(40),"damage");
+            Near(1 + scale,e.FireRate(20),"fire");
+            Near(1 / (1+scale),e.ReloadTime(20),"reload speed contribution");
+            Near(1 + .6f*scale,e.MovementSpeed(20),"speed");
+            Near(Math.Max(.1f,1-.4f*scale),e.Spread(10),"spread");
+            Near(1 + .5f*scale,e.BossDamage(10),"boss damage");
+            Near(1 + 2*scale,e.EnemyMoney(20),"money");
+            Near(1 + 2*scale,e.MagazineCapacity(20),"magazine");
+            Near(Math.Max(.1f,1-.3f*scale),e.ShopPrice(10),"shop floor");
+            Near(1,e.ReloadTime(0),"unmodified reload");
+            Near(1,e.ShopPrice(0),"unmodified shop");
+            Near(1,e.Damage(0),"unmodified damage");
+            foreach (float factor in new[] {e.EnemyMoney(20),e.ShopPrice(10)})
+                Near(factor,UpgradeEffects.EconomyFactor(true,factor) *
+                    UpgradeEffects.EconomyFactor(false,factor),"one team modifier");
+        }
+    }
+
+    private static void DiscreteBenefits()
+    {
+        var small = new UpgradeEffects(.25f);
+        var big = new UpgradeEffects(5);
+        for (int i=1; i<=5; ++i)
+        {
+            Equal(i,UpgradeEffects.Default.Hearts(i),"default hearts");
+            Equal(2*i,UpgradeEffects.Default.Armor(i),"default armor");
+            Equal(14-2*i,UpgradeEffects.Default.HealingInterval(i),"default medic");
+        }
+        Equal(0,small.Keys(0),"no free keys");
+        Equal(1,small.Keys(2),"minimum key");
+        Equal(1,small.Hearts(1),"minimum heart");
+        Equal(1,small.Armor(1),"minimum armor");
+        Equal(3,small.Armor(5),"half rounds up");
+        Equal(13,small.HealingInterval(1),"minimum healing benefit");
+        Equal(25,big.Hearts(5),"max hearts");
+        Equal(50,big.Armor(5),"max armor");
+        Equal(10,big.Keys(2),"max keys");
+        Equal(2,big.HealingInterval(5),"safe interval");
+        Equal(2,new UpgradeEffects(.75f).Keys(2),"1.5 keys");
+        Equal(2,UpgradeEffects.Default.Keys(2),"default keys");
+    }
+
+    private static void BonusOdds()
+    {
+        var small = new UpgradeEffects(.25f);
+        var big = new UpgradeEffects(5);
+        Near(2.5f,small.ShadowBulletChance(1),"fractional points");
+        Near(100,big.ShadowBulletChance(5),"echo capped");
+        Near(100,big.TreasureChance(10),"treasure capped");
+        Near(25,big.RainbowChance(5),"rainbow maximum");
+        Equal(true,ChestRules.Rainbow(1,.249,small),"fractional rainbow");
+        Equal(false,ChestRules.Rainbow(1,.25,small),"exclusive threshold");
+        Equal(2,ChestRules.Upgrade(1,10,99.999,big),"guaranteed tier");
+        Equal(5,ChestRules.Upgrade(5,10,0,big),"quality ceiling");
+        Equal(1,ChestRules.Upgrade(1,1,1,small),"treasure threshold");
+    }
+
+    private static void PriceAndRewardRules()
+    {
+        foreach (var u in UpgradeCatalog.All)
+            for (int i=0;i<u.Cap;i++) Equal(u.Cost(i),Scaling.Price(u,i,1),"default price");
+        var state = new ProgressState();
+        state.Credit(100);
+        Equal(22L,Scaling.Price(Ballistics(),0,.5f),"22.5 ties to even");
+        Equal(450L,Scaling.Price(Ballistics(),0,10),"maximum");
+        Equal(11L,Scaling.Price(Ballistics(),0,.25f),"minimum");
+        Equal(false,state.TryPurchase(Ballistics(),UnexpectedSave,10),"too expensive");
+        Equal(false,state.TryPurchase(Ballistics(),() => false,.5f),"failed discounted purchase");
+        Equal(100L,state.Balance,"discount rollback");
+        Equal(true,state.TryPurchase(Ballistics(),() => true,.5f),"discount applied");
+        Equal(78L,state.Balance,"quoted price charged");
+        Equal(1,state.Rank("damage"),"rank retained");
+        Equal(1,ProgressState.ScaleReward(1,.25f),"minimum award");
+        Equal(2,ProgressState.ScaleReward(1,2.5f),"reward ties to even");
+        Equal(4,ProgressState.ScaleReward(3,1.25f),"scaled room");
+        Equal(450,ProgressState.ScaleReward(45,10),"scaled boss");
+    }
+
+    private static void RunScalePersistence()
+    {
+        var state = ProgressSave.Deserialize(Prototype());
+        var tracker = new RunLifecycle();
+        var first = new object();
+        tracker.Generating(first,false,2);
+        state.Arrive(tracker.Enter(first),true,false,tracker.Effects.Scale);
+        tracker.Generating(new object(),false,5);
+        Near(2,tracker.Effects.Scale,"unchanged between floors");
+        var copy = ProgressSave.Deserialize(ProgressSave.Serialize(state));
+        var resumed = new RunLifecycle();
+        resumed.Generating(first,true,5,copy.RunEffect);
+        Near(2,resumed.Effects.Scale,"saved effect before chest generation");
+        resumed.Restored(first);
+        copy.Arrive(resumed.Enter(first),true,false,resumed.Effects.Scale);
+        resumed.LeaveRun();
+        resumed.Generating(first,false,5);
+        Near(5,resumed.Effects.Scale,"restart adopts change");
+        Equal(1370L,copy.Balance,"wallet unaffected");
+        foreach (var upgrade in UpgradeCatalog.All)
+            Equal(state.Rank(upgrade.Id),copy.Rank(upgrade.Id),"unchanged ranks");
+        Near(1,ProgressSave.Deserialize(Prototype()).RunEffect,"old save");
+        Near(1,ProgressSave.Deserialize(Prototype().Concat(new[]{"runEffect=NaN"})).RunEffect,"invalid scale");
+    }
+
+    private static void ShopPreviews()
+    {
+        var e = new UpgradeEffects(1.5f);
+        string[] expected = {"+7.5% damage","+7.5% fire rate","6.98% shorter reload time",
+            "+2 hearts / +3 Robot armor","+4.5% movement speed","6% less spread","+7.5% boss damage",
+            "+15% extra-shot chance","Unlocked","+15% enemy money","+15% magazine capacity",
+            "Unlocked","Every 11 combat rooms","+2 keys per floor","4.5% off ordinary shop prices",
+            "6% chance","1.5% rainbow chance","AK-47"};
+        for (int i=0;i<expected.Length;i++)
+        {
+            var u = UpgradeCatalog.All[i];
+            Equal("Locked",e.Bonus(u,0),"locked " + u.Id);
+            Equal(expected[i],e.Bonus(u,1),"rank one " + u.Id);
+            if (u.Id=="starting" || u.Id=="boss" || u.Id=="infinite")
+                Equal(UpgradeEffects.Default.Bonus(u,u.Cap),new UpgradeEffects(5).Bonus(u,u.Cap),"fixed unlock");
+        }
     }
 
     private static Upgrade Ballistics() { return UpgradeCatalog.All.Single(upgrade => upgrade.Id == "damage"); }
