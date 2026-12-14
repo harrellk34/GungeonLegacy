@@ -47,7 +47,10 @@ def build_package(root, game_folder, profile_folder):
 
         compile_snapshot(snapshot, game_folder.resolve(), profile_folder.resolve())
         dll = (snapshot / 'build/GungeonLegacy.dll').read_bytes()
+        response = snapshot / 'build/compile.rsp'
+        menu = response.exists() and '/define:GUNFIG' in response.read_text(encoding='utf-8-sig').splitlines()
         build_info = {
+            'gunfiguration_menu': menu,
             'source_commit': commit,
             'dll_sha256': hashlib.sha256(dll).hexdigest(),
         }

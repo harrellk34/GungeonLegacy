@@ -46,11 +46,11 @@ public sealed partial class Legacy {
             string id = ProfilePrefix();
             var multipliers = new List<string> {"0.25","0.5","0.75","1","1.25","1.5","2","3","5","10"};
             menu.AddLabel("Progression");
-            Numeric(menu,id+"income",mod.rewardScale,Scaling.Income,multipliers,
+            Numeric(id+"income",mod.rewardScale,Scaling.Income,multipliers,
                 "Shard income","Applies to new rewards. Minimum one shard.");
-            Numeric(menu,id+"cost",mod.priceScale,Scaling.Prices,multipliers,
+            Numeric(id+"cost",mod.priceScale,Scaling.Prices,multipliers,
                 "Upgrade cost","Changes future purchases only.");
-            Numeric(menu,id+"effect",mod.effectScale,Scaling.Effect,multipliers.GetRange(0,9),
+            Numeric(id+"effect",mod.effectScale,Scaling.Effect,multipliers.GetRange(0,9),
                 "Upgrade effectiveness","Applies on your next fresh run, including Quick Restart.");
             menu.AddLabel("Display and testing");
             string hud = id+"hud";
@@ -63,26 +63,33 @@ public sealed partial class Legacy {
             menu.AddScrollBox(hud,modes.WithDefault(modes.IndexOf(initial)),"Shard HUD",setHud,
                 null,Gunfig.Update.OnConfirm);
             setHud(hud,menu.Value(hud));
-            Numeric(menu,id+"duration",mod.duration,Scaling.Seconds,
+            Numeric(id+"duration",mod.duration,Scaling.Seconds,
                 new List<string> {"1","2","3","4","5","6","7","8","9","10"},
                 "Notification seconds","Duration of new room and boss notices.");
             string debug = id+"diagnostics";
             menu.AddToggle(debug,mod.diagnostics.Value,"Diagnostic logging",
                 delegate(string key,string value) { mod.diagnostics.Value = value == "1"; },Gunfig.Update.OnConfirm);
             mod.diagnostics.Value = menu.Enabled(debug);
-            menu.AddButton(id+"reset","Restore defaults (confirm to apply)",delegate(string key,string value) {
-                menu.SetPendingValue(id+"income","1");
-                menu.SetPendingValue(id+"cost","1");
-                menu.SetPendingValue(id+"effect","1");
-                menu.SetPendingValue(hud,"Rewards");
-                menu.SetPendingValue(id+"duration","3");
-                menu.SetPendingValue(debug,"0");
-            });
+            menu.AddButton(id+"reset","Restore defaults (confirm to apply)",Reset);
             mod.Logger.LogInfo("Registered Gungeon Legacy settings with Gunfiguration.");
         }
 
-        private static void Numeric(Gunfig menu,string key,ConfigEntry<float> entry,Func<float,float> validate,
+        // FullInspector scans all field types at startup. Capturing the menu
+        // in a closure would require Gunfig even when the plugin is absent.
+        private static void Reset(string key,string value) {
+            var menu = Gunfig.Get("Gungeon Legacy");
+            string id = ProfilePrefix();
+            menu.SetPendingValue(id+"income","1");
+            menu.SetPendingValue(id+"cost","1");
+            menu.SetPendingValue(id+"effect","1");
+            menu.SetPendingValue(id+"hud","Rewards");
+            menu.SetPendingValue(id+"duration","3");
+            menu.SetPendingValue(id+"diagnostics","0");
+        }
+
+        private static void Numeric(string key,ConfigEntry<float> entry,Func<float,float> validate,
                                     List<string> choices,string label,string help) {
+            var menu = Gunfig.Get("Gungeon Legacy");
             var options = new List<string>(choices);
             string initial = entry.Value.ToString("R",Inv);
             if (!options.Contains(initial)) options.Add(initial);

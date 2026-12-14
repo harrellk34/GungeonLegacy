@@ -60,6 +60,7 @@ class PackagingTests(unittest.TestCase):
             output = snapshot / ARTIFACT
             output.parent.mkdir()
             output.write_bytes(candidate)
+            (output.parent / 'compile.rsp').write_text('/define:GUNFIG', encoding='utf-8-sig')
 
         with patch.object(PACKAGE, 'compile_snapshot', side_effect=compile_snapshot) as build:
             output = PACKAGE.build_package(self.repo, self.repo, self.repo)
@@ -69,6 +70,7 @@ class PackagingTests(unittest.TestCase):
             self.assertIsNone(archive.testzip())
             self.assertEqual(candidate, archive.read(ZIP_DLL))
             provenance = json.loads(archive.read('BUILDINFO.json'))
+            self.assertTrue(provenance['gunfiguration_menu'])
             commit = PACKAGE.git(self.repo, 'rev-parse', 'HEAD').decode('ascii').strip()
             self.assertEqual(commit, provenance['source_commit'])
             self.assertEqual(hashlib.sha256(candidate).hexdigest(), provenance['dll_sha256'])
@@ -122,6 +124,11 @@ class LocalPackagingIntegration(unittest.TestCase):
             with zipfile.ZipFile(output) as archive:
                 self.assertIsNone(archive.testzip())
                 packaged_dll = archive.read(ZIP_DLL)
+                checked = work / 'GungeonLegacy.dll'
+                checked.write_bytes(packaged_dll)
+                subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+                                '-File', str(ROOT / 'tests/CheckOptionalReferences.ps1'),
+                                '-ProfileFolder', str(profile), '-Plugin', str(checked)], check=True)
                 self.assertTrue(prototype_dll.startswith(b'MZ') and packaged_dll.startswith(b'MZ'))
                 self.assertIn(b'0.1.0', prototype_dll)
                 self.assertIn(b'0.1.0', packaged_dll)
