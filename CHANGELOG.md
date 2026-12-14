@@ -2,6 +2,10 @@
 
 ## 0.1.0 — initial release candidate
 
+- Scoped chest bonuses to ordinary reward-room placements and protected native special decisions.
+- Added native continuation tracking, per-part starter retries and post-delivery receipts in schema 1.
+- Shared economy factors and room rewards across co-op players. Disabled gameplay bonuses and income in seeded runs and Boss Rush.
+- Added signature and patch ownership checks, diagnostics and gameplay regression tests.
 - Legacy Shards, persistent upgrade shop, 18 upgrades and 207 ranks.
 - Animated Archivist sprite, restyled shop, temporary reward HUD.
 - Deep Pockets increases magazine capacity instead of reserve ammo.

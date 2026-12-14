@@ -19,6 +19,8 @@ A permanent-progression overhaul for **Enter the Gungeon**. Earn Legacy Shards d
 - The original experimental build is retained in Git history (commit `df9b1ec`).
 - Development targets `0.1.0`. The existing `v0.1.0` Git tag points to the prototype. See the [roadmap](docs/ROADMAP.md) and [manual QA checklist](docs/QA.md) for pending release work.
 
+See [Phase 2 gameplay rules](docs/PHASE2.md) for supported chests, shared co-op effects, save recovery and mode exclusions. In-game QA remains pending.
+
 ## Build / install
 
 Requires Windows, a legitimate local Enter the Gungeon installation, and a mod profile with [BepInExPack_EtG](https://thunderstore.io/c/enter-the-gungeon/p/BepInEx/BepInExPack_EtG/). Close the game before installing.

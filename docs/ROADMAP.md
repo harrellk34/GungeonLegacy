@@ -6,11 +6,11 @@
 - Echo Rounds supplies 10 native percentage points per rank. Confirm equipment interactions and shot frequency in the game.
 - Package a fresh build of a committed snapshot with its source commit and DLL SHA-256. Keep the existing prototype tag pending an owner decision.
 
-## Gameplay work before release
+## Phase 2 gameplay reliability
 
-- **Loot hooks** Scope Treasure Hunter to chest rolls. Its general quality hook also affects a direct gun reward. Establish Prismatic Luck’s eligible sources and evaluate mirrors, forced content, mimics, glitches, and Rainbow mode after their special status is known. Make multi-hook installation and failure reporting consistent.
-- **Run and save** Verify real floor and run transitions, especially quick restart, shortcuts, secret floors, Boss Rush, and native resume. Resolve grant markers written before delivery, same-floor retries after a write failure, and mismatches between native snapshots and Legacy markers. Check wounded Vitality restores and Robot armor.
-- **Co-op and modes** Check shared-wallet deduplication, player death/ghost states, and native Scavenger and Haggler stacking. Decide whether to keep the co-op multipliers and which effects should apply in seeded and Rainbow runs.
+- [Phase 2 implementation and limits](PHASE2.md) records chest sources, native decisions, co-op stacking, run ownership and grant recovery.
+- Verify actual generation, mode transitions, native continuation, wounded Vitality, economy rounding and ghost/revival behavior using the [candidate checklist](QA.md).
+- Revisit broader chest coverage or snapshot-specific recovery only with evidence from gameplay.
 - **Weapon and character coverage** Test one-shot clips, low-rank clip rounding, special ammo and refill notifications, cap bypass on secondary effects, Robot healing, and starter grants on supported character types.
 - **Interface and teardown** Complete controller shop navigation and input restoration. Check vanilla HUD overlap, vendor placement, character switching, and shutdown on a clean profile. Keep visual changes separate from gameplay fixes.
 
