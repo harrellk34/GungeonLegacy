@@ -29,7 +29,7 @@ public sealed partial class Legacy {
             } catch (Exception error) { Logger.LogWarning("Key delivery pending: " + error); }
         }
 
-        if (progress.PendingStarter != 0 && Alive(p) && p.CurrentRoom != null) {
+        if (progress.PendingStarter != 0 && Alive(p) && p.CurrentRoom != null && p.inventory != null) {
             for (int part = 1; part <= Grants.Armor; part <<= 1) {
                 if ((progress.PendingStarter & part) == 0) continue;
                 try {

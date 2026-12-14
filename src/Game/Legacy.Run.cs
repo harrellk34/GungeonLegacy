@@ -50,34 +50,26 @@ public sealed partial class Legacy {
             if (players.Count > 0) { DetachPlayers(); SaveIfDirty(); }
             return;
         }
-        if (p == null || p.stats == null || p.inventory == null || p.carriedConsumables == null ||
-            p.healthHaver == null || (p.CurrentRoom == null && Alive(p))) return;
+        if (p == null || p.stats == null || p.healthHaver == null) return;
+        if (Alive(p) && (p.CurrentRoom == null || p.inventory == null || p.carriedConsumables == null)) return;
         var arrival = run.Enter(g.Dungeon);
         if (arrival == Arrival.Waiting) return;
         if (arrival != Arrival.SameFloor) {
             ResetFloor();
             noticeUntil = 0;
             lastNoticeBalance = progress.Balance;
-            if (arrival == Arrival.Fresh || progress.RunKey.Length == 0) {
-                progress.StartRun(Guid.NewGuid().ToString("N"));
-                if (arrival == Arrival.Fresh && rules.Grants)
-                    progress.PendingStarter = Grants.StarterMask(Rank("starting"),
-                        p.characterIdentity == PlayableCharacters.Robot && Rank("health") > 0);
-                dirty = true;
-            }
-            // Native saves store departure consumables, before destination grants.
-            // Receipts from a newer timeline cannot describe that inventory.
-            if (arrival == Arrival.Resume) { progress.FloorGrants.Clear(); dirty = true; }
+            if (progress.Arrive(arrival,rules.Grants,p.characterIdentity == PlayableCharacters.Robot)) dirty = true;
             DebugLog(arrival + " floor=" + g.CurrentFloor + " tile=" + g.Dungeon.tileIndices.tilesetId +
                 " mode=" + g.CurrentGameMode + " grants=" + rules.Grants + " chests=" + rules.Chests);
             nextGrant = 0;
         }
         AttachPlayers(g,arrival == Arrival.Resume);
-        if (rules.Grants && Time.realtimeSinceStartup >= nextGrant) GrantFloor(g,p);
+        if (rules.Grants && p.carriedConsumables != null && Time.realtimeSinceStartup >= nextGrant)
+            GrantFloor(g,p);
         if (Rank("infinite") > 0)
             foreach (var player in players.Keys)
                 if (Alive(player) && player.inventory != null) ApplyAmmo(player);
-        if(diagnostics.Value&&p.CurrentGun!=null&&(p.CurrentGun!=diagnosticGun||p.CurrentGun.ClipCapacity!=diagnosticClip)){
+        if(diagnostics.Value&&Alive(p)&&p.inventory!=null&&p.CurrentGun!=null&&(p.CurrentGun!=diagnosticGun||p.CurrentGun.ClipCapacity!=diagnosticClip)){
             diagnosticGun=p.CurrentGun;diagnosticClip=diagnosticGun.ClipCapacity;
             DebugLog("Gun: "+diagnosticGun.name+" | magazine="+diagnosticClip+" | total ammo="+diagnosticGun.AdjustedMaxAmmo+" | current ammo="+diagnosticGun.CurrentAmmo+" | clip multiplier="+p.stats.GetStatValue(PlayerStats.StatType.AdditionalClipCapacityMultiplier));
         }
@@ -149,12 +141,23 @@ public sealed partial class Legacy {
         list.Add(mod);
     }
     private void Detach(PlayerController p) {
-        List<StatModifier> mods;if(!players.TryGetValue(p,out mods))return;
-        if(p!=null){p.OnKilledEnemyContext-=OnKill;p.PostProcessProjectile-=OnProjectile;
-            if(p.ownerlessStatModifiers!=null){foreach(var mod in mods)p.ownerlessStatModifiers.Remove(mod);if(p.stats!=null&&p.healthHaver!=null&&!p.healthHaver.IsDead)p.stats.RecalculateStats(p,true,false);}}
+        List<StatModifier> mods;
+        if (!players.TryGetValue(p,out mods)) return;
         players.Remove(p);
+        if (p == null) return;
+        p.OnKilledEnemyContext -= OnKill;
+        p.PostProcessProjectile -= OnProjectile;
+        if (p.ownerlessStatModifiers == null) return;
+        foreach (var mod in mods) p.ownerlessStatModifiers.Remove(mod);
+        if (mods.Count > 0 && p.stats != null && Alive(p)) {
+            try { p.stats.RecalculateStats(p,true,false); }
+            catch (Exception error) { Logger.LogError("Stat cleanup failed: " + error); }
+        }
     }
-    private void DetachPlayers(){foreach(var p in new List<PlayerController>(players.Keys))Detach(p);}
+    private void DetachPlayers() {
+        foreach (var p in new List<PlayerController>(players.Keys)) Detach(p);
+        economyOwner = null;
+    }
     private void ResetFloor(){killed.Reset();cleared.Reset();diagnosticGun=null;diagnosticClip=-1;diagnosticCapBypass=false;diagnosticRefills.Clear();}
     private void ApplyAmmo(PlayerController p) {
         if(saveBlocked||p.inventory.AllGuns==null)return;
@@ -184,7 +187,7 @@ public sealed partial class Legacy {
         }
         SaveIfDirty();
     }
-    private void OnProjectile(Projectile p,float scale){if(EarnAllowed()&&Rank("boss")>0&&p!=null){p.ignoreDamageCaps=true;if(diagnostics.Value&&!diagnosticCapBypass){diagnosticCapBypass=true;DebugLog("Projectile cap bypass applied: "+p.ignoreDamageCaps);}}}
+    private void OnProjectile(Projectile p,float scale){if(Rank("boss")>0&&p!=null&&EarnAllowed()){p.ignoreDamageCaps=true;if(diagnostics.Value&&!diagnosticCapBypass){diagnosticCapBypass=true;DebugLog("Projectile cap bypass applied: "+p.ignoreDamageCaps);}}}
     private void Award(int amount,string text,bool immediately) {
         int n=ProgressState.ScaleReward(amount,rewardScale.Value);progress.Credit(n);dirty=true;
         if(text.Length>0){long gained=progress.Balance-lastNoticeBalance;notice=text+"  +"+Math.Max(n,gained);lastNoticeBalance=progress.Balance;noticeUntil=Time.realtimeSinceStartup+3;}

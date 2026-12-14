@@ -5,7 +5,7 @@ public sealed partial class Legacy {
     private GameplayRules Rules(GameManager g, bool generating) {
         if (shuttingDown || saveBlocked || g == null || !GameStatsManager.HasInstance)
             return new GameplayRules();
-        if (!generating && (g.IsFoyer || g.IsLoadingLevel || g.Dungeon == null))
+        if ((g.IsFoyer && !g.IsLoadingLevel) || (!generating && (g.IsLoadingLevel || g.Dungeon == null)))
             return new GameplayRules();
 
         var state = generating ? g.GeneratingLevelOverrideState : g.CurrentLevelOverrideState;

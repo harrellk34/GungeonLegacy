@@ -16,6 +16,7 @@ internal static class Program
             FailedSaveRollsBackPurchase, WriteExceptionRollsBackPurchase,
             PrototypeSaveRoundTrip, MissingAndBackupSaves, MalformedAndCorruptSaves,
             RankValidation, FreshRunPreservesProgression,
+            SnapshotReceipts,
             RunTransitions, GrantRetries, PendingGrantCompatibility, CoopEconomy, WoundedResume,
             ChestProbabilities, ChestEligibility, ModeEligibility, DuplicateEvents
         };
@@ -442,6 +443,35 @@ internal static class Program
         Near(6.5f,Grants.RestoredHealth(6.5f,8),"above vanilla maximum");
         Near(4,Grants.RestoredHealth(6.5f,4),"new maximum");
         Near(0,Grants.RestoredHealth(0,8),"no revival");
+    }
+
+
+    private static void SnapshotReceipts()
+    {
+        var state = ProgressSave.Deserialize(Prototype());
+        string run = state.RunKey;
+        Equal(true,state.Arrive(Arrival.Resume,true,false),"accept native departure inventory");
+        Equal(run,state.RunKey,"resume identity");
+        Equal(run,state.StarterGrant,"retain starter receipt");
+        Equal(0,state.PendingStarter,"no implicit starter replay");
+        Equal(0,state.FloorGrants.Count,"ignore later floor receipts");
+        Equal(7,state.RegenRooms,"preserve healing counter");
+        Equal(true,Grants.Floor(state,run+":1:1",() => true),"destination keys");
+        Equal(false,state.Arrive(Arrival.SameFloor,true,false),"no second reset");
+        Equal(false,Grants.Floor(state,run+":1:1",UnexpectedSave),"destination keys once");
+        state.Arrive(Arrival.Fresh,true,true);
+        Equal(9,state.PendingStarter,"fresh robot starter and armor");
+        state.Arrive(Arrival.NextFloor,true,true);
+        Equal(9,state.PendingStarter,"pending beyond one floor");
+        state.Arrive(Arrival.Fresh,true,false);
+        Equal(1,state.PendingStarter,"restart without armor");
+        state.Arrive(Arrival.Fresh,false,true);
+        Equal(0,state.PendingStarter,"special floor");
+        state.RunKey = "";
+        state.Arrive(Arrival.Resume,true,true);
+        Equal(32,state.RunKey.Length,"repair missing run identifier");
+        Equal(0,state.PendingStarter,"no inferred grants after recovery");
+        Equal(1370L,state.Balance,"wallet preserved");
     }
 
     private static Upgrade Ballistics() { return UpgradeCatalog.All.Single(upgrade => upgrade.Id == "damage"); }

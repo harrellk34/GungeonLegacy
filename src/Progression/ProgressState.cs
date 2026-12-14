@@ -37,6 +37,23 @@ namespace GungeonLegacy
             FloorGrants.Clear();
         }
 
+        internal bool Arrive(Arrival arrival, bool grants, bool robot)
+        {
+            if (arrival == Arrival.Waiting || arrival == Arrival.SameFloor) return false;
+            if (arrival == Arrival.Fresh || RunKey.Length == 0)
+            {
+                StartRun(Guid.NewGuid().ToString("N"));
+                if (arrival == Arrival.Fresh && grants)
+                    PendingStarter = Grants.StarterMask(Rank("starting"), robot && Rank("health") > 0);
+                return true;
+            }
+            if (arrival != Arrival.Resume) return false;
+            // The native inventory is a departure snapshot. Receipts from a
+            // later timeline cannot describe the destination or following floors.
+            FloorGrants.Clear();
+            return true;
+        }
+
         internal void RecordKill(bool boss)
         {
             Kills++;

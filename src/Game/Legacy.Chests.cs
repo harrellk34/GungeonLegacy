@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Reflection.Emit;
 using Dungeonator;
 using HarmonyLib;
@@ -13,6 +12,8 @@ public sealed partial class Legacy {
     private static FloorData floorData;
     private readonly OncePerFloor<FloorChestPlacer> placements = new OncePerFloor<FloorChestPlacer>();
     private Dungeon placementDungeon;
+    // Bonus checks should not consume the RNG used for native special decisions.
+    private readonly Random chestRolls = new Random();
 
     // Replace only the one ordinary generation call. MirrorController also calls
     // GenerationSpawnRewardChestAt, but sets IsMirrorChest AFTER the call.
@@ -21,7 +22,7 @@ public sealed partial class Legacy {
             typeof(IntVector2), typeof(RoomHandler), typeof(Quality?), typeof(float));
         var code = new List<CodeInstruction>(instructions);
         int index = code.FindIndex(i => i.opcode == OpCodes.Callvirt && spawn.Equals(i.operand));
-        if (index < 0 || code.FindLastIndex(i => spawn.Equals(i.operand)) != index)
+        if (index < 0 || code.FindAll(i => spawn.Equals(i.operand)).Count != 1)
             throw new InvalidOperationException("Expected exactly one floor reward chest call");
         // Keep branch labels on the first instruction of the replacement.
         code[index].opcode = OpCodes.Ldarg_0;
@@ -59,7 +60,7 @@ public sealed partial class Legacy {
                                 StaticReferenceManager.DChestsSpawnedInTotal >= 2);
                             if (original == Quality.D && StaticReferenceManager.DChestsSpawnedOnFloor >= 1 &&
                                 tile != Tileset.CASTLEGEON) original = Quality.C;
-                            target = (Quality)ChestRules.Upgrade((int)original.Value,rank,UnityEngine.Random.Range(0,100));
+                            target = (Quality)ChestRules.Upgrade((int)original.Value,rank,mod.chestRolls.Next(100));
                         }
                     }
                 }
@@ -72,7 +73,7 @@ public sealed partial class Legacy {
         // Never retry this call. Native code owns prefab, positioning, loot,
         // magnificence, special rolls and room registration.
         Chest chest = manager.GenerationSpawnRewardChestAt(cell,room,target,mimic);
-        if (eligible && chest != null) {
+        if (eligible && chest != null && mod.chestPatch) {
             try {
                 mod.FinishChest(manager,chest,original,target,questPossible,placer.OverrideLockChance);
             } catch (Exception error) { mod.DisableChests(error); }
@@ -82,15 +83,16 @@ public sealed partial class Legacy {
 
     private void FinishChest(RewardManager manager, Chest chest, Quality? original, Quality? target,
                              bool questPossible, bool lockOverride) {
-        bool special = chest.IsRainbowChest || chest.IsMirrorChest || chest.IsTruthChest || chest.IsMimic ||
+        bool special = chest.IsOpen || chest.IsBroken || chest.IsRainbowChest || chest.IsMirrorChest || chest.IsTruthChest || chest.IsMimic ||
             chest.IsGlitched || chest.ForceGlitchChest || chest.ChestIdentifier != Chest.SpecialChestIdentifier.NORMAL ||
             chest.lootTable == null || chest.lootTable.CompletesSynergy;
         bool fixedContents = (chest.forceContentIds != null && chest.forceContentIds.Count > 0) ||
             (chest.contents != null && chest.contents.Count > 0);
         Quality actual = chest.lootTable == null ? Quality.EXCLUDED : manager.GetQualityFromChest(chest);
         if (Rank("rainbow") > 0 && ChestRules.CanConvert((int)actual,special || lockOverride,fixedContents,questPossible)
-            && ChestRules.Rainbow(Rank("rainbow"),UnityEngine.Random.Range(0,100)))
+            && ChestRules.Rainbow(Rank("rainbow"),chestRolls.Next(100)))
             chest.BecomeRainbowChest();
+        if (!diagnostics.Value) return;
         DebugLog("Floor chest base=" + original + " requested=" + target + " native=" + actual +
             " special=" + special + " forced=" + fixedContents + " questRisk=" + questPossible +
             " lockOverride=" + lockOverride + " final=" + (chest.IsRainbowChest ? "Rainbow" : actual.ToString()));

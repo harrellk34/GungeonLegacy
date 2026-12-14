@@ -22,6 +22,14 @@ public sealed partial class Legacy {
         return new HarmonyMethod(method);
     }
 
+    private static void Bind(Harmony group, MethodInfo method, HarmonyMethod prefix=null,
+                             HarmonyMethod postfix=null, HarmonyMethod transpiler=null) {
+        group.Patch(method,prefix,postfix,transpiler);
+        var info = Harmony.GetPatchInfo(method);
+        if (info == null || !info.Owners.Contains(group.Id))
+            throw new InvalidOperationException("Harmony did not register " + method.DeclaringType + "." + method.Name);
+    }
+
     private bool InstallGroup(Harmony group, Action install) {
         try {
             install();
@@ -46,7 +54,7 @@ public sealed partial class Legacy {
             var data = Native(typeof(RewardManager),"GetRewardDataForFloor",typeof(FloorRewardData),
                 typeof(GlobalDungeonData.ValidTilesets));
             floorData = (FloorData)Delegate.CreateDelegate(typeof(FloorData),data);
-            chestHooks.Patch(Native(typeof(FloorChestPlacer),"ConfigureOnPlacement",typeof(void),
+            Bind(chestHooks,Native(typeof(FloorChestPlacer),"ConfigureOnPlacement",typeof(void),
                 typeof(RoomHandler)),transpiler:Hook("ScopePlacement"));
         });
         runHooks = new Harmony(Id + ".run");
@@ -56,10 +64,10 @@ public sealed partial class Legacy {
             var restore = Native(typeof(MidGameSaveData),"LoadDataFromMidGameSave",typeof(void),
                 typeof(PlayerController),typeof(PlayerController));
             var clear = Native(typeof(RoomHandler),"NotifyPlayerRoomCleared",typeof(void));
-            runHooks.Patch(restart,postfix:Hook("Restarted"));
-            runHooks.Patch(generate,prefix:Hook("Generating"));
-            runHooks.Patch(restore,postfix:Hook("Restored"));
-            runHooks.Patch(clear,postfix:Hook("RoomCleared"));
+            Bind(runHooks,restart,postfix:Hook("Restarted"));
+            Bind(runHooks,generate,prefix:Hook("Generating"));
+            Bind(runHooks,restore,postfix:Hook("Restored"));
+            Bind(runHooks,clear,postfix:Hook("RoomCleared"));
         });
     }
 
