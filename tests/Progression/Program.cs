@@ -16,6 +16,7 @@ internal static class Program
             FailedSaveRollsBackPurchase, WriteExceptionRollsBackPurchase,
             PrototypeSaveRoundTrip, MissingAndBackupSaves, MalformedAndCorruptSaves,
             RankValidation, FreshRunPreservesProgression,
+            RunTransitions, GrantRetries, PendingGrantCompatibility, CoopEconomy, WoundedResume,
             ChestProbabilities, ChestEligibility, ModeEligibility, DuplicateEvents
         };
 
@@ -350,6 +351,97 @@ internal static class Program
         Equal(true,seen.First(new object()),"distinct");
         seen.Reset();
         Equal(true,seen.First(target),"next floor");
+    }
+
+
+    private static void RunTransitions()
+    {
+        var run = new RunLifecycle();
+        object keep = new object(), secret = new object(), shortcut = new object();
+        Equal(Arrival.Waiting, run.Enter(null), "no floor");
+        Equal(Arrival.Fresh, run.Enter(keep), "Breach start");
+        Equal(Arrival.SameFloor, run.Enter(keep), "revive or player replacement");
+        Equal(Arrival.NextFloor, run.Enter(secret), "secret floor");
+        Equal(false, run.Owns(keep), "old floor");
+        run.LeaveRun();
+        Equal(Arrival.Fresh, run.Enter(shortcut), "shortcut restart");
+        run.LeaveRun();
+        run.Generating(keep,true);
+        Equal(Arrival.Waiting, run.Enter(keep), "wait for native consumables");
+        Equal(false, run.Restored(secret), "unrelated restore");
+        Equal(true, run.Restored(keep), "matching restore");
+        Equal(false, run.Restored(keep), "duplicate completion");
+        Equal(Arrival.Resume, run.Enter(keep), "continue from menu");
+        Equal(Arrival.SameFloor, run.Enter(keep), "consume restore once");
+        run.Generating(secret,true);
+        run.Generating(shortcut,false);
+        Equal(Arrival.Fresh, run.Enter(shortcut), "abandoned restore");
+        run.LeaveRun();
+        Equal(false,run.Owns(shortcut),"death and return");
+    }
+
+    private static void GrantRetries()
+    {
+        var state = ProgressSave.Deserialize(Prototype());
+        state.StartRun("fresh");
+        state.PendingStarter = Grants.StarterMask(1,true);
+        Equal(15,Grants.StarterMask(3,true),"all three items and armor");
+        Equal(false,Grants.Starter(state,1,() => false),"missing item");
+        Equal(true,Grants.Starter(state,Grants.Armor,() => true),"independent armor");
+        Equal("",state.StarterGrant,"partial is not complete");
+        Throws<IOException>(() => Grants.Starter(state,1,() => { throw new IOException(); }),"delivery exception");
+        Equal(1,state.PendingStarter,"failed delivery retained");
+        state = ProgressSave.Deserialize(ProgressSave.Serialize(state));
+        Equal(false,Grants.Starter(state,Grants.Armor,UnexpectedSave),"no second armor");
+        Equal(true,Grants.Starter(state,1,() => true),"item retry");
+        Equal(state.RunKey,state.StarterGrant,"all parts confirmed");
+        Equal(false,Grants.Floor(state,"fresh:2:1",() => false),"failed keys");
+        Equal(true,Grants.Floor(state,"fresh:2:1",() => true),"key retry");
+        InTemporaryDirectory(directory => {
+            string path = Path.Combine(directory,"progress");
+            File.WriteAllText(path,"block subdirectory");
+            Throws<IOException>(() => ProgressSave.Write(Path.Combine(path,"bad"),state),"write failed after delivery");
+            Equal(false,Grants.Floor(state,"fresh:2:1",UnexpectedSave),"live receipt");
+            Equal(false,Grants.Starter(state,1,UnexpectedSave),"live starter receipt");
+            File.Delete(path);
+            ProgressSave.Write(path,state);
+            var saved = ProgressSave.Load(path);
+            Equal(false,Grants.Floor(saved,"fresh:2:1",UnexpectedSave),"persisted receipt");
+            Equal(true,Grants.Floor(saved,"fresh:4:1",() => true),"secret tileset");
+        });
+    }
+
+    private static void PendingGrantCompatibility()
+    {
+        Equal(0,ProgressSave.Deserialize(Prototype()).PendingStarter,"prototype");
+        Throws<InvalidDataException>(() => ProgressSave.Deserialize(Prototype().Concat(new[] {"pendingStarter=1"})),
+            "cannot be complete and pending");
+        foreach (string value in new[] {"-1","2","16","4294967296"})
+            Throws<InvalidDataException>(() => ProgressSave.Deserialize(WithField("starter","").Concat(
+                new[] {"pendingStarter=" + value})),"unowned or invalid grant");
+        var state = ProgressSave.Deserialize(Prototype());
+        state.PendingStarter = 1;
+        state.StartRun("another");
+        Equal(0,state.PendingStarter,"pending belongs to one run");
+    }
+
+    private static void CoopEconomy()
+    {
+        foreach (var factor in new[] {UpgradeEffects.EnemyMoney(1),UpgradeEffects.EnemyMoney(20),
+                                      UpgradeEffects.ShopPrice(1),UpgradeEffects.ShopPrice(10)})
+        {
+            Near(factor,UpgradeEffects.EconomyFactor(true,factor),"solo");
+            Near(factor,UpgradeEffects.EconomyFactor(true,factor) *
+                UpgradeEffects.EconomyFactor(false,factor),"shared economy");
+        }
+    }
+
+    private static void WoundedResume()
+    {
+        Near(.5f,Grants.RestoredHealth(.5f,8),"wounded");
+        Near(6.5f,Grants.RestoredHealth(6.5f,8),"above vanilla maximum");
+        Near(4,Grants.RestoredHealth(6.5f,4),"new maximum");
+        Near(0,Grants.RestoredHealth(0,8),"no revival");
     }
 
     private static Upgrade Ballistics() { return UpgradeCatalog.All.Single(upgrade => upgrade.Id == "damage"); }

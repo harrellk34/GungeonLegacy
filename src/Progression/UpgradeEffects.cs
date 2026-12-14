@@ -8,6 +8,8 @@ namespace GungeonLegacy
         internal static float MovementSpeed(int rank) { return 1 + rank * .03f; }
         internal static float Spread(int rank) { return 1 - rank * .04f; }
         internal static float BossDamage(int rank) { return 1 + rank * .05f; }
+        // Native loot and shop calculations combine both players' modifiers.
+        internal static float EconomyFactor(bool primary, float factor) { return primary ? factor : 1f; }
         internal static float EnemyMoney(int rank) { return 1 + rank * .10f; }
         internal static float MagazineCapacity(int rank) { return 1 + rank * .10f; }
         internal static float ShopPrice(int rank) { return 1 - rank * .03f; }

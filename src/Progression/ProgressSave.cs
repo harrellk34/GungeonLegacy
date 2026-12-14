@@ -52,6 +52,17 @@ namespace GungeonLegacy
                 if (!upgrade.IsValidRank(rank)) throw new InvalidDataException("Invalid rank: " + upgrade.Id);
                 progress.RestoreRank(upgrade, (int)rank);
             }
+            // Older schema-1 files have no unfinished deliveries. Never infer a
+            // missing purchase from an empty prototype starter marker.
+            if (fields.ContainsKey("pendingStarter"))
+            {
+                long mask = ReadNumber(fields, "pendingStarter");
+                int allowed = Grants.StarterMask(progress.Rank("starting"), progress.Rank("health") > 0);
+                if ((mask & ~allowed) != 0 || (mask != 0 &&
+                    (progress.RunKey.Length == 0 || progress.StarterGrant.Length != 0)))
+                    throw new InvalidDataException("Invalid pending starter grants");
+                progress.PendingStarter = (int)mask;
+            }
             return progress;
         }
 
@@ -72,6 +83,8 @@ namespace GungeonLegacy
             };
             foreach (var upgrade in UpgradeCatalog.All)
                 lines.Add("rank." + upgrade.Id + "=" + progress.Rank(upgrade.Id).ToString(Invariant));
+            if (progress.PendingStarter != 0)
+                lines.Add("pendingStarter=" + progress.PendingStarter.ToString(Invariant));
             return lines.ToArray();
         }
 

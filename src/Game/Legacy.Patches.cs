@@ -51,33 +51,62 @@ public sealed partial class Legacy {
         });
         runHooks = new Harmony(Id + ".run");
         runPatch = InstallGroup(runHooks,delegate {
-            runHooks.Patch(Native(typeof(GameManager),"QuickRestart",typeof(void),typeof(QuickRestartOptions)),
-                prefix:Hook("RestartPrefix"));
-            runHooks.Patch(Native(typeof(GameManager),"DelayedLoadMidgameSave",typeof(void),typeof(float),
-                typeof(MidGameSaveData)),prefix:Hook("ResumePrefix"));
-            runHooks.Patch(Native(typeof(GameManager),"GeneratePlayersFromMidGameSave",typeof(void),
-                typeof(MidGameSaveData)),prefix:Hook("ResumePrefix"));
+            var restart = Native(typeof(GameManager),"QuickRestart",typeof(void),typeof(QuickRestartOptions));
+            var generate = Native(typeof(Dungeon),"GeneratePlayerIfNecessary",typeof(void),typeof(MidGameSaveData));
+            var restore = Native(typeof(MidGameSaveData),"LoadDataFromMidGameSave",typeof(void),
+                typeof(PlayerController),typeof(PlayerController));
+            var clear = Native(typeof(RoomHandler),"NotifyPlayerRoomCleared",typeof(void));
+            runHooks.Patch(restart,postfix:Hook("Restarted"));
+            runHooks.Patch(generate,prefix:Hook("Generating"));
+            runHooks.Patch(restore,postfix:Hook("Restored"));
+            runHooks.Patch(clear,postfix:Hook("RoomCleared"));
         });
     }
 
-    public static void RestartPrefix() {
-        var mod = Instance;
-        if (mod == null || !mod.runPatch) return;
-        mod.SaveIfDirty();
-        mod.newRunPending = true;
-        mod.resumePending = false;
+    private static Legacy Running {
+        get {
+            var mod = Instance;
+            return mod != null && !mod.shuttingDown && mod.runPatch ? mod : null;
+        }
     }
 
-    public static void ResumePrefix() {
-        var mod = Instance;
-        if (mod == null || !mod.runPatch) return;
-        mod.resumePending = true;
-        mod.newRunPending = false;
+    public static void Restarted() {
+        var mod = Running;
+        if (mod == null) return;
+        mod.SaveIfDirty();
+        mod.run.LeaveRun();
+        mod.DebugLog("Quick Restart; waiting for new dungeon");
+    }
+
+    public static void Generating(Dungeon __instance, MidGameSaveData __0) {
+        var mod = Running;
+        if (mod == null) return;
+        mod.run.Generating(__instance,__0 != null);
+        mod.DebugLog("Generating dungeon; native restore=" + (__0 != null));
+    }
+
+    public static void Restored(MidGameSaveData __instance, PlayerController __0, PlayerController __1) {
+        var mod = Running;
+        if (mod == null || !GameManager.HasInstance) return;
+        var g = GameManager.Instance;
+        if (!mod.run.Restored(g.Dungeon) || !mod.Rules(g,true).Active) return;
+        try {
+            mod.AttachPlayers(g,true);
+            mod.RestoreVitality(__0,__instance.playerOneData);
+            mod.RestoreVitality(__1,__instance.playerTwoData);
+        } catch (Exception error) { mod.Logger.LogError("Vitality restore failed: " + error); }
+    }
+
+    public static void RoomCleared(RoomHandler __instance) {
+        var mod = Running;
+        if (mod == null) return;
+        try { mod.OnClear(__instance); }
+        catch (Exception error) { mod.Logger.LogError("Room reward failed: " + error); }
     }
 
     private bool Available(Upgrade u) {
         if (u.Id == "loot" || u.Id == "rainbow") return chestPatch;
-        return runPatch || (u.Id != "starting" && u.Id != "keys" && u.Id != "health");
+        return runPatch;
     }
 }
 }

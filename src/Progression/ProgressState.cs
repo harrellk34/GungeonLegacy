@@ -14,7 +14,7 @@ namespace GungeonLegacy
         internal long Bosses { get; set; }
         internal string RunKey = "";
         internal string StarterGrant = "";
-        internal int RegenRooms;
+        internal int RegenRooms, PendingStarter;
         internal readonly HashSet<string> FloorGrants = new HashSet<string>();
 
         internal int Rank(string id)
@@ -33,7 +33,7 @@ namespace GungeonLegacy
         {
             RunKey = key;
             StarterGrant = "";
-            RegenRooms = 0;
+            RegenRooms = PendingStarter = 0;
             FloorGrants.Clear();
         }
 
