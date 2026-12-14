@@ -1,7 +1,7 @@
 /build/
 /dist/
-/bin/
-/obj/
+bin/
+obj/
 /.vs/
 /.idea/
 /.vscode/

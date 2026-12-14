@@ -17,7 +17,7 @@ A permanent-progression overhaul for **Enter the Gungeon**. Earn Legacy Shards d
 ## Development status
 
 - The original experimental build is retained in Git history (commit `df9b1ec`).
-- `main`: initial release candidate v0.1.0, incorporating the formerly numbered v0.2.0 UI refresh, magazine upgrade, shutdown guard and optional diagnostics. The developer reports that the earlier v0.2.0 build works in-game; rebuild and verify this newly numbered candidate before publishing. Full gameplay verification remains incomplete.
+- Development targets `0.1.0`. The existing `v0.1.0` Git tag points to the prototype. See the [roadmap](docs/ROADMAP.md) and [manual QA checklist](docs/QA.md) for pending release work.
 
 ## Build / install
 
@@ -33,20 +33,26 @@ The resulting `build/GungeonLegacy.dll` is built against the local game and BepI
 
 ## Development and packaging
 
-- `GungeonLegacy.cs`: plugin implementation and embedded original pixel art.
-- `Install.ps1`: local compiler/installer; use `-BuildOnly` for development.
-- `tests/test_source.py`: source-level regression checks; run `python -m unittest discover -s tests`.
-- `packaging/`: release manifest, icon, player README and package script.
-- [Development roadmap](docs/ROADMAP.md) and [manual QA checklist](docs/QA.md).
-- [Detailed gameplay/configuration notes](docs/v0.2.0-original-notes.md).
+- `src/Progression/` contains the upgrade catalog, stat calculations, currency transactions, and schema-1 save code.
+- `src/Game/` contains the plugin, run and player integration, Harmony patches, shop, HUD, and Archivist art.
+- `Install.ps1` compiles both directories into a single C# 5 plugin against local Unity and game references.
 
-After compiling the version on the current branch, create a manager-importable package:
+Run the automated checks with the .NET 10 SDK and Python:
 
-```powershell
-python packaging/package.py --dll build/GungeonLegacy.dll
+```text
+dotnet run --project tests/Progression/Progression.Tests.csproj --configuration Release
+python -m unittest discover -s tests
 ```
 
-The output in `dist/` is intended for local import and release testing. Do not publish unverified builds. CI only runs source-level tests, not Unity runtime tests or C# compilation.
+The test runner compiles the same C# 5 progression sources on .NET 10. The plugin still targets Unity 2017 and the game’s CLR 2-era assemblies. CI runs the independent C# and Python checks. Use the manual QA checklist for gameplay verification.
+
+On Windows, build the candidate package from a clean Git commit:
+
+```powershell
+python packaging/package.py --game-folder 'D:\path\Enter the Gungeon' --profile-folder 'C:\path\profile'
+```
+
+The script builds `HEAD` in an isolated directory using `Install.ps1 -BuildOnly`. The ZIP in `dist/` includes `BUILDINFO.json` with the source commit and DLL SHA-256. To run the real prototype-DLL packaging regression, set `GUNGEON_LEGACY_GAME_FOLDER` and `GUNGEON_LEGACY_PROFILE_FOLDER` to the same reference paths before running the Python suite. The local integration test requires Git history containing `df9b1ec`. Use a separate profile for manager import and gameplay QA.
 
 ## Contributing
 

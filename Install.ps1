@@ -55,7 +55,9 @@ $refs=@(Get-ChildItem -LiteralPath $managed -Filter '*.dll' -File | ForEach-Obje
 $refs+=@(Join-Path $core 'BepInEx.dll'; Join-Path $core '0Harmony.dll')
 $lines=@('/nologo','/target:library','/nostdlib+','/langversion:5','/optimize+',('/out:"'+$out+'"'))
 $lines+=@($refs | ForEach-Object { '/reference:"'+$_+'"' })
-$lines+=('"'+(Join-Path $here 'GungeonLegacy.cs')+'"')
+$sources=@(Get-ChildItem -LiteralPath (Join-Path $here 'src') -Recurse -Filter '*.cs' -File | Sort-Object FullName)
+if ($sources.Count -eq 0) { throw 'No C# source files found under src.' }
+$lines+=@($sources | ForEach-Object { '"'+$_.FullName+'"' })
 $lines | Set-Content -LiteralPath $rsp -Encoding UTF8
 if (Test-Path -LiteralPath $out) {Remove-Item -LiteralPath $out -Force}
 Write-Host "Compiling against $managed and $core ..."

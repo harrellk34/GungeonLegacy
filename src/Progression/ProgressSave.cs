@@ -1,0 +1,102 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+
+namespace GungeonLegacy
+{
+    internal static class ProgressSave
+    {
+        private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+
+        internal static ProgressState Load(string path)
+        {
+            if (File.Exists(path)) return Deserialize(File.ReadAllLines(path));
+            if (File.Exists(path + ".bak")) return Deserialize(File.ReadAllLines(path + ".bak"));
+            return new ProgressState();
+        }
+
+        internal static ProgressState Deserialize(IEnumerable<string> lines)
+        {
+            var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (string line in lines)
+            {
+                int separator = line.IndexOf('=');
+                if (separator <= 0) throw new InvalidDataException("Malformed progress line");
+
+                string key = line.Substring(0, separator);
+                if (fields.ContainsKey(key)) throw new InvalidDataException("Duplicate progress field: " + key);
+                fields.Add(key, line.Substring(separator + 1));
+            }
+
+            if (ReadField(fields, "version") != "1") throw new InvalidDataException("Unknown progress version");
+            var progress = new ProgressState
+            {
+                Balance = ReadNumber(fields, "balance"),
+                Earned = ReadNumber(fields, "earned"),
+                Kills = ReadNumber(fields, "kills"),
+                Rooms = ReadNumber(fields, "rooms"),
+                Bosses = ReadNumber(fields, "bosses"),
+                RunKey = ReadField(fields, "run"),
+                StarterGrant = ReadField(fields, "starter"),
+                RegenRooms = (int)Math.Min(12, ReadNumber(fields, "regenRooms"))
+            };
+            if (progress.Balance > progress.Earned) throw new InvalidDataException("Balance exceeds earned");
+
+            foreach (string key in ReadField(fields, "floors").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                progress.FloorGrants.Add(key);
+
+            foreach (var upgrade in UpgradeCatalog.All)
+            {
+                long rank = ReadNumber(fields, "rank." + upgrade.Id);
+                if (!upgrade.IsValidRank(rank)) throw new InvalidDataException("Invalid rank: " + upgrade.Id);
+                progress.RestoreRank(upgrade, (int)rank);
+            }
+            return progress;
+        }
+
+        internal static string[] Serialize(ProgressState progress)
+        {
+            var lines = new List<string>
+            {
+                "version=1",
+                "balance=" + progress.Balance.ToString(Invariant),
+                "earned=" + progress.Earned.ToString(Invariant),
+                "kills=" + progress.Kills.ToString(Invariant),
+                "rooms=" + progress.Rooms.ToString(Invariant),
+                "bosses=" + progress.Bosses.ToString(Invariant),
+                "run=" + progress.RunKey,
+                "starter=" + progress.StarterGrant,
+                "regenRooms=" + progress.RegenRooms.ToString(Invariant),
+                "floors=" + string.Join(",", new List<string>(progress.FloorGrants).ToArray())
+            };
+            foreach (var upgrade in UpgradeCatalog.All)
+                lines.Add("rank." + upgrade.Id + "=" + progress.Rank(upgrade.Id).ToString(Invariant));
+            return lines.ToArray();
+        }
+
+        internal static void Write(string path, ProgressState progress)
+        {
+            string temporary = path + ".tmp";
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllLines(temporary, Serialize(progress));
+            if (File.Exists(path)) File.Replace(temporary, path, path + ".bak");
+            else File.Move(temporary, path);
+        }
+
+        private static string ReadField(Dictionary<string, string> fields, string key)
+        {
+            string value;
+            if (!fields.TryGetValue(key, out value)) throw new InvalidDataException("Missing progress field: " + key);
+            return value;
+        }
+
+        private static long ReadNumber(Dictionary<string, string> fields, string key)
+        {
+            long number;
+            if (!long.TryParse(ReadField(fields, key), NumberStyles.None, Invariant, out number) || number < 0)
+                throw new InvalidDataException("Invalid progress number: " + key);
+            return number;
+        }
+    }
+}

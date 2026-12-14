@@ -1,29 +1,85 @@
-"""Package an explicitly supplied, locally compiled plugin; does not build or publish."""
+"""Build and package the current Git commit locally on Windows."""
 import argparse
+import hashlib
+import io
 import json
+import subprocess
+import tempfile
 import zipfile
 from pathlib import Path
 
-root = Path(__file__).resolve().parents[1]
-parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--dll', type=Path, required=True)
-args = parser.parse_args()
-manifest = json.loads((root / 'packaging/manifest.json').read_text(encoding='utf-8'))
-version = manifest['version_number']
-source = (root / 'GungeonLegacy.cs').read_text(encoding='utf-8')
-if '[BepInPlugin(Id, "Gungeon Legacy", "' + version + '")]' not in source:
-    parser.error('Manifest/source version mismatch')
-if args.dll.name != 'GungeonLegacy.dll' or not args.dll.is_file():
-    parser.error('Supply the compiled GungeonLegacy.dll')
-blob = args.dll.read_bytes()
-# Sanity check only; not an assembly metadata parser or proof of a matching build.
-if not blob.startswith(b'MZ') or version.encode('ascii') not in blob:
-    parser.error('DLL does not appear to match package version; rebuild first')
-output = root / 'dist' / f'GungeonLegacy-v{version}.zip'
-output.parent.mkdir(exist_ok=True)
-with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:
-    for name in ('manifest.json', 'README.md', 'icon.png'):
-        archive.write(root / 'packaging' / name, name)
-    archive.write(root / 'CHANGELOG.md', 'CHANGELOG.md')
-    archive.writestr('plugins/GungeonLegacy.dll', blob)
-print(output)
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def git(root, *args):
+    return subprocess.check_output(['git', '-C', str(root), *args])
+
+
+def extract_commit(root, commit, destination):
+    archive = git(root, 'archive', '--format=zip', commit)
+    with zipfile.ZipFile(io.BytesIO(archive)) as snapshot:
+        snapshot.extractall(destination)
+
+
+def compile_snapshot(snapshot, game_folder, profile_folder):
+    subprocess.run([
+        'powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive',
+        '-ExecutionPolicy', 'Bypass', '-File', str(snapshot / 'Install.ps1'),
+        '-GameFolder', str(game_folder), '-ProfileFolder', str(profile_folder), '-BuildOnly',
+    ], cwd=snapshot, check=True)
+
+
+def build_package(root, game_folder, profile_folder):
+    if git(root, 'status', '--porcelain'):
+        raise ValueError('Commit the source and packaging changes before building a release package.')
+    commit = git(root, 'rev-parse', '--verify', 'HEAD').decode('ascii').strip()
+
+    with tempfile.TemporaryDirectory(prefix='GungeonLegacy-package-') as temporary:
+        snapshot = Path(temporary)
+        extract_commit(root, commit, snapshot)
+        assets = snapshot / 'packaging'
+        manifest = json.loads((assets / 'manifest.json').read_text(encoding='utf-8'))
+        version = manifest['version_number']
+        source = (snapshot / 'src/Game/Legacy.cs').read_text(encoding='utf-8')
+        if f'[BepInPlugin(Id, "Gungeon Legacy", "{version}")]' not in source:
+            raise ValueError('Manifest and plugin source versions differ.')
+
+        compile_snapshot(snapshot, game_folder.resolve(), profile_folder.resolve())
+        dll = (snapshot / 'build/GungeonLegacy.dll').read_bytes()
+        build_info = {
+            'source_commit': commit,
+            'dll_sha256': hashlib.sha256(dll).hexdigest(),
+        }
+
+        output = root / 'dist' / f'GungeonLegacy-v{version}.zip'
+        output.parent.mkdir(exist_ok=True)
+        # Keep the previous successful ZIP intact if writing its replacement fails.
+        with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as pending:
+            pending_path = Path(pending.name)
+        try:
+            with zipfile.ZipFile(pending_path, 'w', zipfile.ZIP_DEFLATED) as archive:
+                for name in ('manifest.json', 'README.md', 'icon.png'):
+                    archive.write(assets / name, name)
+                archive.write(snapshot / 'CHANGELOG.md', 'CHANGELOG.md')
+                archive.writestr('BUILDINFO.json', json.dumps(build_info, indent=2) + '\n')
+                archive.writestr('plugins/GungeonLegacy.dll', dll)
+            pending_path.replace(output)
+        finally:
+            pending_path.unlink(missing_ok=True)
+        return output
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--game-folder', type=Path, required=True)
+    parser.add_argument('--profile-folder', type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        print(build_package(ROOT, args.game_folder, args.profile_folder))
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        parser.exit(1, f'{error}\n')
+
+
+if __name__ == '__main__':
+    main()

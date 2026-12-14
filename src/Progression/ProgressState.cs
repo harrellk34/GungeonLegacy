@@ -1,0 +1,90 @@
+using System;
+using System.Collections.Generic;
+
+namespace GungeonLegacy
+{
+    internal sealed class ProgressState
+    {
+        private readonly Dictionary<string, int> ranks = new Dictionary<string, int>();
+
+        internal long Balance { get; set; }
+        internal long Earned { get; set; }
+        internal long Kills { get; set; }
+        internal long Rooms { get; set; }
+        internal long Bosses { get; set; }
+        internal string RunKey = "";
+        internal string StarterGrant = "";
+        internal int RegenRooms;
+        internal readonly HashSet<string> FloorGrants = new HashSet<string>();
+
+        internal int Rank(string id)
+        {
+            int rank;
+            return ranks.TryGetValue(id, out rank) ? rank : 0;
+        }
+
+        internal void RestoreRank(Upgrade upgrade, int rank)
+        {
+            if (!upgrade.IsValidRank(rank)) throw new ArgumentOutOfRangeException("rank");
+            ranks[upgrade.Id] = rank;
+        }
+
+        internal void StartRun(string key)
+        {
+            RunKey = key;
+            StarterGrant = "";
+            RegenRooms = 0;
+            FloorGrants.Clear();
+        }
+
+        internal void RecordKill(bool boss)
+        {
+            Kills++;
+            if (boss) Bosses++;
+        }
+
+        internal void RecordRoom()
+        {
+            Rooms++;
+        }
+
+        internal static int ScaleReward(int amount, float multiplier)
+        {
+            if (float.IsNaN(multiplier) || float.IsInfinity(multiplier)) multiplier = 1f;
+            float scale = Math.Max(.1f, Math.Min(10f, multiplier));
+            return Math.Max(1, (int)Math.Round(amount * scale));
+        }
+
+        internal void Credit(int amount)
+        {
+            Balance += amount;
+            Earned += amount;
+        }
+
+        internal bool TryPurchase(Upgrade upgrade, Func<bool> save)
+        {
+            int rank = Rank(upgrade.Id);
+            if (rank >= upgrade.Cap) return false;
+
+            long cost = upgrade.Cost(rank);
+            if (Balance < cost) return false;
+
+            Balance -= cost;
+            ranks[upgrade.Id] = rank + 1;
+            bool saved = false;
+            try
+            {
+                saved = save();
+                return saved;
+            }
+            finally
+            {
+                if (!saved)
+                {
+                    Balance += cost;
+                    ranks[upgrade.Id] = rank;
+                }
+            }
+        }
+    }
+}
