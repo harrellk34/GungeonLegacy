@@ -11,7 +11,7 @@ Install CaptainPretzel-Gunfig 1.2.0 with its Mod the Gungeon API dependency (req
 | Shard income | 1 | 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 5, 10 | New kill, room and boss rewards after confirmation |
 | Upgrade cost | 1 | Same choices as income | Future shop quotes and purchases |
 | Upgrade effectiveness | 1 | Same choices through 5 | Next fresh run, including Quick Restart. Shop previews show this upcoming value |
-| Shard HUD | Rewards | Rewards, Always, Hidden | Immediately after confirmation. Rewards shows notices after clears and bosses. Always keeps the balance visible in eligible play. Hidden suppresses both |
+| Shard HUD | Rewards | Rewards, Always, Hidden | Immediately after confirmation. Rewards shows the balance and gain below keys after clears and bosses. Always keeps the balance visible during eligible play. Hidden suppresses both |
 | Notification seconds | 3 | 1 through 10 | Next notice. Existing notices keep their original expiry |
 | Diagnostic logging | Off | On or off | Future log events. Enable before restarting to capture patch registration |
 

@@ -1,5 +1,14 @@
 # Manual QA for v0.1.0
 
+## Phase 5 native interface
+
+Use an isolated Dev wallet and backed-up native slots. Check the DLL against BUILDINFO before launch. Never block a write to real progression.
+
+1. At 1280×720 and 1920×1080, compare the shop frame, book, shard, tabs, rank bars and longest descriptions. Scroll through all nine Combat entries, six Utility entries and three Fortune entries. Check click, wheel, arrows, WASD, controller directions, confirm and cancel.
+2. With 100 test shards, 0.5x price and 2x effect, Ballistics should cost 22 for +10% damage. Block the disposable temporary save path and confirm the wallet and rank roll back. Restore writes and check that rapid confirmation spends once. Test capped Locksmith, insufficient funds and a disabled patch group.
+3. Check motion and interaction locks, single Escape, repeated openings, character replacement, second-player ownership, level changes, return and shutdown. Force missing UI assets only in an isolated fixture and confirm the fallback shop works.
+4. In combat inspect the shard row under keys. Compare Always, Rewards before and after a clear, and Hidden. Check pause, map, Ammonomicon, hidden core UI, cutscenes, death, loading and recovery. Record controller and co-op results separately.
+
 Use a clean separate profile with BepInExPack_EtG and the candidate plugin. Back up progression before testing. Set Diagnostics = true under [Testing]. Avoid other progression mods until baseline checks pass.
 
 | Area | Acceptance check | Status |

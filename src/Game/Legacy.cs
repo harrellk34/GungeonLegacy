@@ -29,7 +29,7 @@ public sealed partial class Legacy : BaseUnityPlugin {
         effectScale=Config.Bind("Progression","EffectMultiplier",1f,"Upgrade contributions on the next fresh run, 0.25 to 5.");
         duration=Config.Bind("Interface","NotificationSeconds",3f,"Duration of new shard notices, 1 to 10 seconds.");
         hudEnabled=Config.Bind("Interface","ShowHud",true,"Enable the in-run shard display (see HudMode).");
-        hudMode=Config.Bind("Interface","HudMode","Rewards","Rewards = show briefly after room/boss clears; Always = compact counter on right; Hidden = no in-run counter.");
+        hudMode=Config.Bind("Interface","HudMode","Rewards","Rewards = show briefly after room/boss clears; Always = compact counter under keys; Hidden = no in-run counter.");
         diagnostics=Config.Bind("Testing","Diagnostics",false,"Log applied stats, gun capacity and special upgrade events to LogOutput.log.");
         rewardScale.Value = Scaling.Income(rewardScale.Value);
         priceScale.Value = Scaling.Prices(priceScale.Value);
@@ -75,6 +75,7 @@ public sealed partial class Legacy : BaseUnityPlugin {
         try {
             if (!shuttingDown) {
                 CloseShop();
+                RemoveShardHud();
                 DetachPlayers();
                 if (vendor != null) { vendor.Release(); Destroy(vendor.gameObject); }
             }

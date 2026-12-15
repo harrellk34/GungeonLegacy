@@ -10,6 +10,7 @@ internal static class Program
     {
         Action[] tests =
         {
+            ShopNavigation, ShopQuotes, PurchaseDebounce,
             ArchivistPlacement, CatalogAndPriceCurves, StatScaling, EchoRoundsUsesNativePercentagePoints,
             CreditsAndRewardScaling, PurchasePersistsBeforeReportingSuccess,
             InsufficientCurrencySkipsWrite, MaximumRankSkipsWrite,
@@ -38,6 +39,69 @@ internal static class Program
         }
         Console.WriteLine("{0}/{1} progression tests passed", tests.Length - failures, tests.Length);
         return failures == 0 ? 0 : 1;
+    }
+
+    private static void ShopNavigation()
+    {
+        var menu = new ShopSelection();
+        int seen=0;
+        for(int group=0;group<3;group++) {
+            menu.Switch(group);
+            Equal(0,menu.First,"reset scroll");
+            Equal(0,menu.Index,"reset selection");
+            for(int i=0;i<menu.Count;i++) {
+                menu.Select(i);
+                Equal(UpgradeCatalog.All[seen++],menu.Selected,"catalog order");
+                Equal(true,i>=menu.First && i<menu.First+ShopSelection.Rows,"visible selection");
+                Equal(menu.Selected,menu.At(i-menu.First),"mouse selection");
+            }
+            menu.Select(100);
+            Equal(menu.Count-1,menu.Index,"last entry");
+            menu.Select(-1);
+            Equal(0,menu.First,"scroll back");
+        }
+        Equal(18,seen,"all entries reachable");
+        menu.Switch(-1);
+        Equal(2,menu.Group,"wrap left");
+        menu.Switch(3);
+        Equal(0,menu.Group,"wrap right");
+    }
+
+    private static void ShopQuotes()
+    {
+        var state=new ProgressState { Balance=22, Earned=22 };
+        var damage=UpgradeCatalog.All[0];
+        var quote=new ShopQuote(state,damage,.5f,2,true);
+        Equal(22L,quote.Price,"rounded quote");
+        Equal("+10% damage",quote.Next,"scaled preview");
+        Equal(PurchaseState.Ready,quote.State,"exact funds");
+        Equal(false,state.TryPurchase(damage,()=>false,.5f),"write failure");
+        Equal(quote.Next,new ShopQuote(state,damage,.5f,2,true).Next,"rollback preview");
+        Equal(true,state.TryPurchase(damage,()=>true,.5f),"purchase quote");
+        var after=new ShopQuote(state,damage,.5f,2,true);
+        Equal(quote.Next,after.Current,"preview matches purchase");
+        Equal(PurchaseState.Short,after.State,"balance exhausted");
+        Equal(PurchaseState.Unavailable,new ShopQuote(state,damage,1,1,false).State,"missing patch");
+        foreach(var item in UpgradeCatalog.All) {
+            state.RestoreRank(item,item.Cap);
+            var full=new ShopQuote(state,item,10,5,true);
+            Equal(PurchaseState.Maxed,full.State,"cap has no next rank");
+            Equal(0L,full.Price,"no quote above cap");
+        }
+    }
+
+    private static void PurchaseDebounce()
+    {
+        var gate=new PurchaseGate();
+        gate.Reset(1);
+        Equal(false,gate.Accept(1,true,true),"open action");
+        Equal(false,gate.Accept(1.5f,true,true),"held through open");
+        gate.Accept(1.6f,false,false);
+        Equal(true,gate.Accept(2,true,true),"one press");
+        gate.Accept(2.01f,false,false);
+        Equal(false,gate.Accept(2.09f,false,true),"rapid second click");
+        gate.Accept(2.2f,false,false);
+        Equal(true,gate.Accept(2.5f,false,true),"deliberate next click");
     }
 
     private static void ArchivistPlacement()

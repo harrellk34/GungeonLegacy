@@ -12,7 +12,8 @@ If another mod occupies the rug, the Archivist checks two nearby sites.
 - Currency rewards for eligible kills, combat-room clears and bosses.
 - Persistent, profile-local progression with backups and configurable reward rate.
 - Damage, fire rate, health, movement, magazine size, reserve refill, loot and other upgrades.
-- Custom vendor with a three-category shop and optional unobtrusive HUD.
+- Native three-category Archivist shop. Choose a row with the mouse, wheel, W/S or up/down. Change categories with A/D, left/right or Tab. Enter or Space purchases one rank. Controller input uses the game's directional selection, menu select and cancel actions.
+- The shard counter follows the key display. Choose Rewards, Always or Hidden under Interface.
 
 ## Custom progression
 

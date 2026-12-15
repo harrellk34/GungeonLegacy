@@ -2,6 +2,7 @@
 
 ## 0.1.0 — initial release candidate
 
+- Built the Archivist shop with Daikon Forge controls, native menu input, rank previews and single-press purchases. Moved shard feedback below keys on the game HUD.
 - Added optional Gunfiguration 1.2.0 settings for shard income, future costs, upgrade strength, HUD, notice duration, diagnostics and a confirmed reset.
 - Preserved current-run effectiveness across floors and Continue. Shop quotes and bonus previews use the same scaling as gameplay.
 - Scoped chest bonuses to ordinary reward-room placements and protected native special decisions.

@@ -23,11 +23,16 @@ public sealed partial class Legacy {
     private Texture2D shardIcon;
     private static readonly Color Gold=new Color32(239,193,105,255), Cream=new Color32(237,222,191,255), Muted=new Color32(182,166,177,255);
 
-    private void Buy(Upgrade u) {
-        if (saveBlocked || !shopOpen || !GameManager.HasInstance || !GameManager.Instance.IsFoyer || !Available(u)) return;
-        if (!progress.TryPurchase(u, delegate { dirty = true; return Save(); },priceScale.Value)) return;
+    private ShopQuote Quote(Upgrade u) {
+        return new ShopQuote(progress,u,priceScale.Value,effectScale.Value,!saveBlocked && Available(u));
+    }
+
+    private bool Buy(Upgrade u) {
+        if (saveBlocked || !shopOpen || !GameManager.HasInstance || !GameManager.Instance.IsFoyer || !Available(u)) return false;
+        if (!progress.TryPurchase(u, delegate { dirty = true; return Save(); },priceScale.Value)) return false;
         lastNoticeBalance = progress.Balance;
         status = u.Name + " upgraded to rank " + Rank(u.Id) + ". Applies on next run.";
+        return true;
     }
 
     private float retrySite;
@@ -76,14 +81,24 @@ public sealed partial class Legacy {
         pauseOwner=game;
         game.PreventPausing=true;
         shopper=p;shopOpen=true;lastOpen=Time.realtimeSinceStartup;scroll=Vector2.zero;p.SetInputOverride(Id);oldCursor=Cursor.visible;Cursor.visible=true;
+        OpenNativeShop();
     }
     private void LateUpdate() {
         // Keep the native pause handler blocked for the entire Escape input frame.
-        if(shopOpen && !shuttingDown && Input.GetKeyDown(KeyCode.Escape)) CloseShop();
+        if(shuttingDown) return;
+        if(shopOpen) {
+            if(!Alive(shopper) || pauseOwner==null || pauseOwner.IsLoadingLevel || !pauseOwner.IsFoyer ||
+               vendor==null || !vendor.BelongsTo(pauseOwner.Dungeon) ||
+               (shopper!=pauseOwner.PrimaryPlayer && shopper!=pauseOwner.SecondaryPlayer) ||
+               Input.GetKeyDown(KeyCode.Escape)) CloseShop();
+            else UpdateNativeShop();
+        }
+        UpdateShardHud();
     }
     private void CloseShop(){
         if(!shopOpen)return;
         shopOpen=false;
+        RemoveNativeShop();
         Cursor.visible=oldCursor;
         if(shopper!=null)shopper.ClearInputOverride(Id);
         shopper=null;
@@ -109,6 +124,10 @@ public sealed partial class Legacy {
         buttonStyle.hover.background=Swatch(8,8,new Color32(245,199,116,255),new Color32(104,70,54,255),Gold);buttonStyle.hover.textColor=Cream;
         buttonStyle.active.background=buttonStyle.normal.background;buttonStyle.active.textColor=Cream;
         tabStyle=new GUIStyle(buttonStyle);tabStyle.onNormal.background=buttonStyle.hover.background;tabStyle.onNormal.textColor=Cream;tabStyle.onHover.background=buttonStyle.hover.background;tabStyle.onHover.textColor=Cream;
+        EnsureShard();
+    }
+    private void EnsureShard() {
+        if(shardIcon!=null)return;
         shardIcon=new Texture2D(9,11,TextureFormat.RGBA32,false);shardIcon.filterMode=FilterMode.Point;shardIcon.wrapMode=TextureWrapMode.Clamp;
         string[] pixels={"....o....","...olo...","..olhlo..",".olhhmlo.","olhhmmddo","olhmmdddo",".olmdddo.","..omddo..","...odo...","....o....","........."};
         // Fixed-width original crystal icon; transparent pixels outside the silhouette.
@@ -118,20 +137,13 @@ public sealed partial class Legacy {
     private void Frame(Rect r){Fill(r,new Color32(16,12,24,230));Fill(new Rect(r.x,r.y,r.width,2),new Color32(173,120,69,255));Fill(new Rect(r.x,r.yMax-2,r.width,2),new Color32(91,63,61,255));}
     private void OnGUI() {
         if(shuttingDown||!GameManager.HasInstance)return;var g=GameManager.Instance;if(g==null||g.IsLoadingLevel||g.PrimaryPlayer==null)return;
+        if(shopOpen ? shopPanel!=null : !g.IsFoyer || vendor==null || !vendor.UsingFallback) return;
         float scale=Mathf.Max(.35f,Mathf.Min(Screen.width/1100f,Screen.height/720f));Matrix4x4 old=GUI.matrix;GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));float w=Screen.width/scale,h=Screen.height/scale;
         try {
             InitUI();
             if(shopOpen){Cursor.visible=true;DrawShop(w,h);return;}
             if(g.IsPaused)return;
             if(g.IsFoyer&&vendor!=null&&vendor.UsingFallback&&vendor.GetDistanceToPoint(g.PrimaryPlayer.CenterPosition)<2.2f){var r=new Rect(w/2-160,h-100,320,50);Frame(r);GUI.DrawTexture(new Rect(r.x+9,r.y+9,24,29),shardIcon);GUI.Label(new Rect(r.x+42,r.y+5,270,22),"THE ARCHIVIST   |   "+progress.Balance.ToString("N0",Inv),goldStyle);GUI.Label(new Rect(r.x+42,r.y+25,270,20),"Interact to trade Legacy Shards",smallStyle);}
-            bool recent=Time.realtimeSinceStartup<noticeUntil;
-            bool always=string.Equals(hudMode.Value,"Always",StringComparison.OrdinalIgnoreCase);
-            bool hidden=string.Equals(hudMode.Value,"Hidden",StringComparison.OrdinalIgnoreCase);
-            if(hudEnabled.Value&&!hidden&&Playing(g)&&g.PrimaryPlayer.healthHaver!=null&&!g.PrimaryPlayer.healthHaver.IsDead&&(always||recent)){
-                // A compact right-center toast, away from hearts, blanks and minimap corners.
-                var r=new Rect(w-202,h*.46f,190,recent?48:30);Frame(r);GUI.DrawTexture(new Rect(r.x+8,r.y+4,18,22),shardIcon);GUI.Label(new Rect(r.x+31,r.y+4,154,24),progress.Balance.ToString("N0",Inv)+" shards",goldStyle);
-                if(recent)GUI.Label(new Rect(r.x+9,r.y+26,176,20),notice,smallStyle);
-            }
         } finally {GUI.matrix=old;}
     }
     private void DrawShop(float w,float h) {
@@ -142,11 +154,11 @@ public sealed partial class Legacy {
         GUILayout.Space(5);int selected=GUILayout.Toolbar(tab,new[]{"COMBAT","UTILITY","FORTUNE"},tabStyle,GUILayout.Height(32));if(selected!=tab){tab=selected;scroll=Vector2.zero;}
         string group=new[]{"Combat","Utility","Fortune"}[tab];GUILayout.Space(4);
         scroll=GUILayout.BeginScrollView(scroll,GUILayout.ExpandHeight(true));
-        var preview = new UpgradeEffects(effectScale.Value);
-        foreach(var u in UpgradeCatalog.All){if(u.Group!=group)continue;int n=Rank(u.Id);bool available=Available(u);GUILayout.BeginVertical(cardStyle);
-            GUILayout.BeginHorizontal();GUILayout.Label(u.Name.ToUpperInvariant(),labelStyle);GUILayout.FlexibleSpace();GUILayout.Label(n+" / "+u.Cap,goldStyle,GUILayout.Width(65));bool oldEnabled=GUI.enabled;GUI.enabled=!saveBlocked&&available&&n<u.Cap&&progress.Balance>=Scaling.Price(u,n,priceScale.Value)&&shopOpen;if(GUILayout.Button(!available?"UNAVAILABLE":n>=u.Cap?"MAXED":Scaling.Price(u,n,priceScale.Value).ToString("N0",Inv)+" SHARDS",buttonStyle,GUILayout.Width(145)))Buy(u);GUI.enabled=oldEnabled;GUILayout.EndHorizontal();
+
+        foreach(var u in UpgradeCatalog.All){if(u.Group!=group)continue;var q=Quote(u);int n=q.Rank;GUILayout.BeginVertical(cardStyle);
+            GUILayout.BeginHorizontal();GUILayout.Label(u.Name.ToUpperInvariant(),labelStyle);GUILayout.FlexibleSpace();GUILayout.Label(n+" / "+u.Cap,goldStyle,GUILayout.Width(65));bool oldEnabled=GUI.enabled;GUI.enabled=q.State==PurchaseState.Ready && shopOpen;if(GUILayout.Button(q.State==PurchaseState.Unavailable?"UNAVAILABLE":n>=u.Cap?"MAXED":q.Price.ToString("N0",Inv)+" SHARDS",buttonStyle,GUILayout.Width(145)))Buy(u);GUI.enabled=oldEnabled;GUILayout.EndHorizontal();
             GUILayout.Label(u.Desc,smallStyle);Rect bar=GUILayoutUtility.GetRect(10,6,GUILayout.ExpandWidth(true));Fill(bar,new Color32(24,19,32,255));Fill(new Rect(bar.x,bar.y,bar.width*n/u.Cap,bar.height),new Color32(172,118,207,255));
-            GUILayout.Label("NOW: "+preview.Bonus(u,n)+(n<u.Cap?"   |   NEXT: "+preview.Bonus(u,n+1):"   |   FULLY UPGRADED"),goldStyle);GUILayout.EndVertical();GUILayout.Space(4);}
+            GUILayout.Label("NOW: "+q.Current+(n<u.Cap?"   |   NEXT: "+q.Next:"   |   FULLY UPGRADED"),goldStyle);GUILayout.EndVertical();GUILayout.Space(4);}
         GUILayout.EndScrollView();GUILayout.Label(status.Length>0?status:"The past is never lost. Your progress survives death.",smallStyle);GUILayout.EndArea();
     }
 }
