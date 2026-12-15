@@ -10,6 +10,7 @@ public sealed partial class Legacy {
     private float noticeUntil, lastOpen;
     private Vendor vendor;
     private PlayerController shopper;
+    private GameManager pauseOwner;
     private Vector2 scroll;
     private int tab;
     private ConfigEntry<bool> hudEnabled;
@@ -69,9 +70,25 @@ public sealed partial class Legacy {
     }
     internal void OpenShop(PlayerController p) {
         if(p==null||!GameManager.HasInstance||!GameManager.Instance.IsFoyer||vendor==null||vendor.GetDistanceToPoint(p.CenterPosition)>2.1f||shopOpen||Time.realtimeSinceStartup-lastOpen<.3f)return;
+        var game=GameManager.Instance;
+        if(game.IsPaused || game.IsLoadingLevel || game.PreventPausing) return;
+        pauseOwner=game;
+        game.PreventPausing=true;
         shopper=p;shopOpen=true;lastOpen=Time.realtimeSinceStartup;scroll=Vector2.zero;p.SetInputOverride(Id);oldCursor=Cursor.visible;Cursor.visible=true;
     }
-    private void CloseShop(){if(!shopOpen)return;shopOpen=false;Cursor.visible=oldCursor;if(shopper!=null)shopper.ClearInputOverride(Id);shopper=null;}
+    private void LateUpdate() {
+        // Keep the native pause handler blocked for the entire Escape input frame.
+        if(shopOpen && !shuttingDown && Input.GetKeyDown(KeyCode.Escape)) CloseShop();
+    }
+    private void CloseShop(){
+        if(!shopOpen)return;
+        shopOpen=false;
+        Cursor.visible=oldCursor;
+        if(shopper!=null)shopper.ClearInputOverride(Id);
+        shopper=null;
+        if(pauseOwner!=null)pauseOwner.PreventPausing=false;
+        pauseOwner=null;
+    }
     private Texture2D Swatch(int width,int height,Color edge,Color inside,Color highlight) {
         var t=new Texture2D(width,height,TextureFormat.RGBA32,false);t.filterMode=FilterMode.Point;t.wrapMode=TextureWrapMode.Clamp;
         for(int y=0;y<height;y++)for(int x=0;x<width;x++)t.SetPixel(x,y,x==0||y==0||x==width-1||y==height-1?edge:y==height-2?highlight:inside);

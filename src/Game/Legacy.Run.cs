@@ -25,7 +25,6 @@ public sealed partial class Legacy {
 
     private void Update() {
         if (shuttingDown) return;
-        if (shopOpen && Input.GetKeyDown(KeyCode.Escape)) CloseShop();
         if (Time.realtimeSinceStartup < nextTick) return;
         nextTick = Time.realtimeSinceStartup + .2f;
         if (dirty && Time.realtimeSinceStartup >= nextSave) Save();
@@ -40,7 +39,8 @@ public sealed partial class Legacy {
             noticeUntil = 0;
             lastNoticeBalance = progress.Balance;
             if (vendor != null && !vendor.BelongsTo(g.Dungeon)) { vendor.Release(); Destroy(vendor.gameObject); vendor=null; }
-            if (shopOpen && (shopper == null || shopper != p || vendor == null)) CloseShop();
+            if (shopOpen && (shopper == null || (shopper != p && shopper != g.SecondaryPlayer) ||
+                             vendor == null || !vendor.BelongsTo(g.Dungeon))) CloseShop();
             if (p != null && p.AcceptingAnyInput && p.CurrentRoom != null && vendor == null) CreateVendor(g);
             return;
         }
