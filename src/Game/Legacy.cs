@@ -65,7 +65,7 @@ public sealed partial class Legacy : BaseUnityPlugin {
         }
     }
 
-    private void DebugLog(string text){if(diagnostics!=null&&diagnostics.Value)Logger.LogInfo("[Diagnostics] "+text);}
+    internal void DebugLog(string text){if(diagnostics!=null&&diagnostics.Value)Logger.LogInfo("[Diagnostics] "+text);}
     private void SaveIfDirty(){if(dirty)Save();}
     private void OnApplicationQuit(){shuttingDown=true;SaveIfDirty();}
     private void OnDestroy() {

@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace GungeonLegacy {
 public sealed partial class Legacy {
+    internal bool ShopOpen { get { return shopOpen; } }
     private bool shopOpen, oldCursor;
     private float noticeUntil, lastOpen;
     private Vendor vendor;
@@ -122,7 +123,7 @@ public sealed partial class Legacy {
             InitUI();
             if(shopOpen){Cursor.visible=true;DrawShop(w,h);return;}
             if(g.IsPaused)return;
-            if(g.IsFoyer&&vendor!=null&&vendor.GetDistanceToPoint(g.PrimaryPlayer.CenterPosition)<2.2f){var r=new Rect(w/2-160,h-100,320,50);Frame(r);GUI.DrawTexture(new Rect(r.x+9,r.y+9,24,29),shardIcon);GUI.Label(new Rect(r.x+42,r.y+5,270,22),"THE ARCHIVIST   |   "+progress.Balance.ToString("N0",Inv),goldStyle);GUI.Label(new Rect(r.x+42,r.y+25,270,20),"Interact to trade Legacy Shards",smallStyle);}
+            if(g.IsFoyer&&vendor!=null&&vendor.UsingFallback&&vendor.GetDistanceToPoint(g.PrimaryPlayer.CenterPosition)<2.2f){var r=new Rect(w/2-160,h-100,320,50);Frame(r);GUI.DrawTexture(new Rect(r.x+9,r.y+9,24,29),shardIcon);GUI.Label(new Rect(r.x+42,r.y+5,270,22),"THE ARCHIVIST   |   "+progress.Balance.ToString("N0",Inv),goldStyle);GUI.Label(new Rect(r.x+42,r.y+25,270,20),"Interact to trade Legacy Shards",smallStyle);}
             bool recent=Time.realtimeSinceStartup<noticeUntil;
             bool always=string.Equals(hudMode.Value,"Always",StringComparison.OrdinalIgnoreCase);
             bool hidden=string.Equals(hudMode.Value,"Hidden",StringComparison.OrdinalIgnoreCase);
