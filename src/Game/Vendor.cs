@@ -12,6 +12,7 @@ public sealed class Vendor : MonoBehaviour,IPlayerInteractable {
     private Texture2D atlas;
     private Transform voice;
     private bool highlighted;
+    private bool greetingPending, speaking;
     private float nextGreeting, idleAt;
     private int greeting;
     private static readonly string[] Greetings={
@@ -224,6 +225,8 @@ public sealed class Vendor : MonoBehaviour,IPlayerInteractable {
         render=gameObject.AddComponent<SpriteRenderer>();render.sprite=frames[0];render.sortingOrder=20;
     }
     private void Update(){
+        if(registered && (greetingPending || speaking) && mod!=null && !mod.ShuttingDown &&
+           GameManager.HasInstance) UpdateGreeting(GameManager.Instance);
         if(animator!=null && idleAt>0 && Time.time>=idleAt) { idleAt=0; animator.Play("idle"); }
         if(render==null)return;
         float t=Time.realtimeSinceStartup%3.8f;
@@ -240,13 +243,30 @@ public sealed class Vendor : MonoBehaviour,IPlayerInteractable {
     }
 
     private void Quiet() {
+        greetingPending=speaking=false;
         if(voice!=null && TextBoxManager.HasTextBox(voice)) TextBoxManager.ClearTextBox(voice);
     }
 
     public void OnEnteredRange(PlayerController p) {
         if(!registered) return;
         Highlight(true);
-        if(Time.time<nextGreeting || mod.ShopOpen) return;
+        if(Time.time>=nextGreeting && !mod.ShopOpen) greetingPending=true;
+    }
+
+    private void UpdateGreeting(GameManager game) {
+        if(game==null || game.IsLoadingLevel || !game.IsFoyer || game.Dungeon!=owningDungeon ||
+           game.IsPaused || mod.ShopOpen || voice==null) return;
+        // Mouse aim pans the camera. Reserve room for two lines above the quill.
+        var controller=game.MainCameraController;
+        if(controller==null || controller.Camera==null) return;
+        var point=controller.Camera.WorldToViewportPoint(voice.position);
+        if(point.y>.8f || point.x<.27f || point.x>.73f) {
+            if(speaking) Quiet();
+            return;
+        }
+        if(!greetingPending) { speaking=TextBoxManager.HasTextBox(voice); return; }
+        greetingPending=false;
+        speaking=true;
         nextGreeting=Time.time+8;
         if(animator!=null) { animator.Play("talk"); idleAt=Time.time+1.5f; }
         TextBoxManager.ShowTextBox(voice.position,voice,2.8f,Greetings[greeting++%Greetings.Length],
