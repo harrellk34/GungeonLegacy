@@ -20,6 +20,11 @@
 - Verify physical controller navigation, full gameplay at the bounds, two-player totals and a native Continue across settings changes before release.
 - Recheck Unity startup with and without Gunfig whenever the adapter changes. FullInspector scans generated field types.
 
+## Phase 4 Archivist
+
+- The east rug, checked fallback sites, runtime art, native animation and nonblocking props are covered in [Phase 4 QA](QA.md#phase-4-archivist).
+- Recheck placement alongside other Breach mods and verify simultaneous approaches in local co-op before release.
+
 ## Release and later work
 
 - Complete [manual QA](QA.md) on a new profile with the exact candidate ZIP. Document observed results and collect actual in-game screenshots. Test combinations with other progression mods after the baseline passes.

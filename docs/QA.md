@@ -46,3 +46,17 @@ Local Windows smoke tests used Steam, EtG 2.1.9, BepInExPack_EtG 5.4.2101, MtG A
 4. Start a normal run. At 1.25x income expect one shard for an eligible normal kill and four for a room. Compare Rewards, Always and Hidden. Time new notices at one and ten seconds. Toggle diagnostics and check subsequent log lines.
 5. Change effectiveness midrun. Check health, armor, keys, ammo, healing and chest chance stay on the original scale across floors and Save and Quit / Continue. Quick Restart and verify the new scale once. Repeat at 0.25x and 5x with Robot and a co-op partner. Use the [effect table](SETTINGS.md) and repeat the Phase 2 mode exclusions.
 6. In a disposable BepInEx-only profile load the same DLL. Verify the fallback log line, absence of ReflectionTypeLoadException, CFG-only operation and unchanged progression. Test malformed numeric entries in this profile only.
+
+## Phase 4 Archivist
+
+Windows, Steam EtG 2.1.9, BepInExPack_EtG 5.4.2101, MtG API 1.9.3 and Gunfiguration 1.2.0. Solo, 1280×720, unranked Dev wallet. A local test plugin redirected native saves to a copy, positioned the player, invoked native movement and foyer reload, traced sprites and captured Unity frames. It is excluded from the package.
+
+| Check | Observed during development |
+|---|---|
+| Location | The main foyer origin was (11, 11). The east rug site (40, 9) placed the vendor at (51.5, 20.5) across launches, Marine to Hunter selection and a foyer reload. The room-relative 5×3 footprint and two alternatives have automated tests. |
+| Rendering | Compared with Frifle and the Grey Mauser. The hood sits between their heights. The lit NPC layer gives the teal and parchment a cool blue and lavender cast on the rug. Point sampling at 16 pixels per unit kept the book and quill distinct. Checked foreground and rear overlap. |
+| Animation and approach | Observed all eight idle frames at 6 fps and five talk frames at 8 fps, then idle. Separated books from sleeves, padded the atlas and changed to four native outline offsets after spotting an uneven edge. Leaving range returned the hierarchy to 11 sprites including the Archivist. |
+| Movement | The Marine crossed both stacks from x=48.8 to 55.1 at y=20.5 with native movement. The stand had zero SpeculativeRigidbody components. |
+| Shop and teardown | E opened the shop. Escape initially triggered pause too. Retested after holding the pause guard through the input frame. Input returned with the game unpaused. Reloaded the foyer from the open shop and separately quit with the shop open. No Legacy exception observed. |
+
+Repeat with a second player, physical controller, other mods occupying each site and a funded disposable wallet before release. Compare logs against the control. The native XInput architecture warning, select_idle, unregistered interactable and _StencilVal messages also appeared in the control before these changes.

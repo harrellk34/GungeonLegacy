@@ -9,7 +9,8 @@
 - Shared economy factors and room rewards across co-op players. Disabled gameplay bonuses and income in seeded runs and Boss Rush.
 - Added signature and patch ownership checks, diagnostics and gameplay regression tests.
 - Legacy Shards, persistent upgrade shop, 18 upgrades and 207 ranks.
-- Animated Archivist sprite, restyled shop, temporary reward HUD.
+- Moved the Archivist to a dedicated Breach reading stand with books, candles, native idle and talk animations, greetings and an interaction outline.
+- Fixed Escape opening the pause menu when leaving the shop. Restyled shop and temporary reward HUD.
 - Deep Pockets increases magazine capacity instead of reserve ammo.
 - Shutdown cleanup guard and optional diagnostics.
 - Existing save format and upgrade ranks retained.

@@ -2,9 +2,9 @@
 
 A permanent-progression overhaul for **Enter the Gungeon**. Earn Legacy Shards during dungeon runs, then spend them at the Archivist in the Breach on capped combat, utility and fortune upgrades.
 
-![Archivist sprite preview](Archivist_preview.png)
-
-*Original sprite preview, not an in-game screenshot.*
+Look for the Archivist on the east rug in the Breach, west of Frifle and the Grey Mauser.
+Approach the stacks of books and use Interact to open the shop. Escape closes it.
+If another mod occupies the rug, the Archivist checks two nearby sites.
 
 ## Features
 
