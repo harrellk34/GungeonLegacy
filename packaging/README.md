@@ -8,8 +8,6 @@ Turn a short run into a permanent upgrade. Collect **Legacy Shards** from enemie
 2. Pick a character and start a normal run. Look below the key counter after clearing a room to see your earnings.
 3. When you return to the Breach, go east. Find the hooded **Archivist** among the books just left of the two hunters. Stand nearby and press **Interact**.
 
-![The Archivist in a purple hood holding a book](https://raw.githubusercontent.com/harrellk34/GungeonLegacy/89e6e8b25b0c47c112d781e124f5b5ab6884e9b4/Archivist_preview.png)
-
 ## What should I buy?
 
 At default prices, **45 shards** gets you **5% more damage** with Ballistics. Purchases apply on your next fresh run. Choose from 18 upgrades across three tabs.
