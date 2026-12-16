@@ -202,7 +202,7 @@ public sealed partial class Legacy {
         purchase.Text=q.State==PurchaseState.Ready?"PURCHASE":q.State==PurchaseState.Maxed?"FULLY UPGRADED":
             q.State==PurchaseState.Short?"NOT ENOUGH SHARDS":"UNAVAILABLE";
         purchase.BackgroundSprite=q.State==PurchaseState.Ready?"notification_box_gold_001":"notification_box";
-        feedback.Text=status.Length==0?"Permanent upgrades take effect on your next run.":status;
+        feedback.Text=status.Length==0?RunHint():status;
         hints.Text=controller?"D-PAD   Navigate      SELECT   Buy      CANCEL   Leave":
             "W/S  Select     A/D  Category     ENTER  Buy     ESC  Leave";
     }

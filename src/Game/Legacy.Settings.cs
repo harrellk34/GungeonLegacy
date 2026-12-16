@@ -47,7 +47,7 @@ public sealed partial class Legacy {
             var multipliers = new List<string> {"0.25","0.5","0.75","1","1.25","1.5","2","3","5","10"};
             menu.AddLabel("Progression");
             Numeric(id+"income",mod.rewardScale,Scaling.Income,multipliers,
-                "Shard income","Applies to new rewards. Minimum one shard.");
+                "Shard income","New rewards only. Fractions carry over.");
             Numeric(id+"cost",mod.priceScale,Scaling.Prices,multipliers,
                 "Upgrade cost","Changes future purchases only.");
             Numeric(id+"effect",mod.effectScale,Scaling.Effect,multipliers.GetRange(0,9),

@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace GungeonLegacy {
 public sealed partial class Legacy {
-    private static readonly int[] StarterItems = {15,134,131};
     private float nextGrant;
 
     private void GrantFloor(GameManager g, PlayerController p) {
@@ -60,12 +59,12 @@ public sealed partial class Legacy {
             }
             return hp.Armor == total;
         }
-        int id = StarterItems[part == 1 ? 0 : part == 2 ? 1 : 2];
+        int id = Grants.Pickup(part,progress.LegacyStarter);
         var item = PickupObjectDatabase.GetById(id);
-        if (item == null || item.gameObject == null) return false;
+        if (item == null || item.gameObject == null || (part == 1 ? !(item is Gun) : !(item is PassiveItem))) return false;
         // GivePrefabToPlayer returns void. Random-gun characters get a native
         // ChangeToRandomGun instead of the requested gun.
-        bool randomGun = id == StarterItems[0] && p.CharacterUsesRandomGuns;
+        bool randomGun = part == 1 && p.CharacterUsesRandomGuns;
         try { LootEngine.GivePrefabToPlayer(item.gameObject,p); }
         catch (Exception error) {
             if (randomGun || !p.HasPickupID(id)) throw;

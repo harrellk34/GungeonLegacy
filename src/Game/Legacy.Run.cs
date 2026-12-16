@@ -190,9 +190,14 @@ public sealed partial class Legacy {
     }
     private void OnProjectile(Projectile p,float scale){if(Rank("boss")>0&&p!=null&&EarnAllowed()){p.ignoreDamageCaps=true;if(diagnostics.Value&&!diagnosticCapBypass){diagnosticCapBypass=true;DebugLog("Projectile cap bypass applied: "+p.ignoreDamageCaps);}}}
     private void Award(int amount,string text,bool immediately) {
-        int n=ProgressState.ScaleReward(amount,rewardScale.Value);progress.Credit(n);dirty=true;
-        if(text.Length>0){long gained=progress.Balance-lastNoticeBalance;notice=text+"  +"+Math.Max(n,gained);lastNoticeBalance=progress.Balance;noticeUntil=Time.realtimeSinceStartup+duration.Value;}
-        if(diagnostics.Value)DebugLog((text.Length==0?"Enemy defeated":text)+" | reward="+n+" | balance="+progress.Balance);
+        int n=progress.Earn(amount,rewardScale.Value);
+        dirty=true;
+        if (text.Length > 0 && progress.Balance > lastNoticeBalance) {
+            notice = text + "  +" + (progress.Balance - lastNoticeBalance);
+            lastNoticeBalance = progress.Balance;
+            noticeUntil = Time.realtimeSinceStartup + duration.Value;
+        }
+        if(diagnostics.Value)DebugLog((text.Length==0?"Enemy defeated":text)+" | reward="+n+" | balance="+progress.Balance+" | remainder="+progress.ShardRemainder);
         if(immediately)Save();
     }
 }

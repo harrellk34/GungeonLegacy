@@ -23,6 +23,11 @@ public sealed partial class Legacy {
     private Texture2D shardIcon;
     private static readonly Color Gold=new Color32(239,193,105,255), Cream=new Color32(237,222,191,255), Muted=new Color32(182,166,177,255);
 
+    private string RunHint() {
+        return "Next run at " + Scaling.Effect(effectScale.Value).ToString("0.#######",Inv)
+            + "x effects. No seeded runs, Boss Rush or pasts.";
+    }
+
     private ShopQuote Quote(Upgrade u) {
         return new ShopQuote(progress,u,priceScale.Value,effectScale.Value,!saveBlocked && Available(u));
     }
@@ -150,7 +155,7 @@ public sealed partial class Legacy {
         Fill(new Rect(0,0,w,h),new Color32(11,8,18,175));float ww=Math.Min(870,w-24),hh=Math.Min(650,h-24);GUILayout.BeginArea(new Rect((w-ww)/2,(h-hh)/2,ww,hh),panelStyle);
         GUILayout.BeginHorizontal();GUILayout.BeginVertical();GUILayout.Label("THE ARCHIVIST",titleStyle);GUILayout.Label("LEGACY  /  PERMANENT UPGRADES",smallStyle);GUILayout.EndVertical();GUILayout.FlexibleSpace();GUILayout.BeginVertical(GUILayout.Width(160));GUILayout.Label(progress.Balance.ToString("N0",Inv)+" SHARDS",goldStyle);if(GUILayout.Button("LEAVE  [ESC]",buttonStyle))CloseShop();GUILayout.EndVertical();GUILayout.EndHorizontal();
         GUILayout.Space(5);GUILayout.Label("Lifetime: "+progress.Earned.ToString("N0",Inv)+" shards   |   "+progress.Kills+" kills   |   "+progress.Rooms+" rooms   |   "+progress.Bosses+" bosses",smallStyle);
-        GUILayout.Label("Spend shards now. Permanent upgrades take effect on your next dungeon run.",smallStyle);
+        GUILayout.Label(RunHint(),smallStyle);
         GUILayout.Space(5);int selected=GUILayout.Toolbar(tab,new[]{"COMBAT","UTILITY","FORTUNE"},tabStyle,GUILayout.Height(32));if(selected!=tab){tab=selected;scroll=Vector2.zero;}
         string group=new[]{"Combat","Utility","Fortune"}[tab];GUILayout.Space(4);
         scroll=GUILayout.BeginScrollView(scroll,GUILayout.ExpandHeight(true));

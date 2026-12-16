@@ -15,7 +15,7 @@ Install CaptainPretzel-Gunfig 1.2.0 with its Mod the Gungeon API dependency (req
 | Notification seconds | 3 | 1 through 10 | Next notice. Existing notices keep their original expiry |
 | Diagnostic logging | Off | On or off | Future log events. Enable before restarting to capture patch registration |
 
-**Rounding.** Income multiplies each individual award. Future prices multiply the ordinary price after the existing upward rounding to a multiple of five. Both round to the nearest whole shard, ties to even, minimum one. A 45-shard price at 0.5x becomes 22. At 0.25x a one-shard kill still pays one, so reducing income has a larger effect on rooms and bosses. No fractional bank accumulates.
+**Income and prices.** Each new award adds its scaled value in ten-millionths of a shard. Whole shards enter the wallet and lifetime total. The saved fraction survives spending, run changes and multiplier edits. At 0.25x, four kills pay one shard in total. Prices still round the base curve up to a multiple of five, then apply the cost multiplier and round to nearest, ties to even, minimum one. A 45-shard price at 0.5x becomes 22.
 
 ## Effectiveness
 
@@ -40,7 +40,7 @@ Let r be the purchased rank and s the run's effectiveness. A factor multiplies t
 | Haggler | Ordinary shop factor max(0.10, 1 - 0.03 r s), once per team |
 | Treasure hunter | min(100, 4 r s)% chance of one tier on eligible placements |
 | Prismatic luck | r s% chance on eligible chests, at most 25% |
-| Prepared for war | Original cumulative item IDs 15, 134 and 131 at ranks one through three |
+| Prepared for war | Primary player starts with AK-47 (15), then also Crutch (240), then also Ballot (115). Random-gun characters follow native substitution |
 
 The [Phase 2 restrictions](PHASE2.md) still apply. Seeded and Boss Rush runs remain excluded. Rainbow runs suppress both chest effects. Neither scaling nor restoring defaults issues a grant or recalculates current health. Native effects and other mods may contribute their own modifiers.
 

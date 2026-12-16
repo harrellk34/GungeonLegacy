@@ -8,6 +8,9 @@ namespace GungeonLegacy
         private readonly Dictionary<string, int> ranks = new Dictionary<string, int>();
 
         internal long Balance { get; set; }
+        // Seven decimal places cover the precision of supported Single settings.
+        internal const int UnitsPerShard = 10000000;
+        internal int ShardRemainder;
         internal long Earned { get; set; }
         internal long Kills { get; set; }
         internal long Rooms { get; set; }
@@ -15,6 +18,7 @@ namespace GungeonLegacy
         internal string RunKey = "";
         internal string StarterGrant = "";
         internal int RegenRooms, PendingStarter;
+        internal bool LegacyStarter;
         internal float RunEffect = 1;
         internal readonly HashSet<string> FloorGrants = new HashSet<string>();
 
@@ -36,6 +40,7 @@ namespace GungeonLegacy
             RunEffect = 1;
             StarterGrant = "";
             RegenRooms = PendingStarter = 0;
+            LegacyStarter = false;
             FloorGrants.Clear();
         }
 
@@ -68,10 +73,15 @@ namespace GungeonLegacy
             Rooms++;
         }
 
-        internal static int ScaleReward(int amount, float multiplier)
+        internal int Earn(int amount, float multiplier)
         {
-            float scale = Scaling.Income(multiplier);
-            return Math.Max(1, (int)Math.Round(amount * scale,MidpointRounding.ToEven));
+            if (amount < 0) throw new ArgumentOutOfRangeException("amount");
+            long units = (long)Math.Round((decimal)Scaling.Income(multiplier) * UnitsPerShard);
+            long total = ShardRemainder + amount * units;
+            int whole = checked((int)(total / UnitsPerShard));
+            ShardRemainder = (int)(total % UnitsPerShard);
+            Credit(whole);
+            return whole;
         }
 
         internal void Credit(int amount)

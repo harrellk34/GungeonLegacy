@@ -36,24 +36,24 @@ namespace GungeonLegacy
         internal static readonly ReadOnlyCollection<Upgrade> All =
             Array.AsReadOnly(new Upgrade[]
             {
-                new Upgrade("damage","Ballistics","Combat",40,45,1.115,"Increase damage dealt."),
-                new Upgrade("fire","Rapid fire","Combat",20,60,1.16,"Increase firing speed."),
-                new Upgrade("reload","Quick hands","Combat",20,55,1.15,"Reduce the time needed to reload."),
-                new Upgrade("health","Vitality","Combat",5,250,1.8,"Gain maximum hearts. Robot receives starting armor instead."),
-                new Upgrade("speed","Footwork","Combat",20,65,1.14,"Move faster."),
-                new Upgrade("accuracy","Precision","Combat",10,55,1.25,"Reduce weapon spread."),
-                new Upgrade("bossdamage","Boss hunter","Combat",10,130,1.25,"Increase damage against bosses."),
-                new Upgrade("projectiles","Echo rounds","Combat",5,500,1.65,"Add to the native extra-shot chance."),
-                new Upgrade("boss","Limit breaker","Combat",1,5000,1,"Player projectiles ignore damage caps (not scripted invulnerability)"),
-                new Upgrade("money","Scavenger","Utility",20,55,1.14,"Increase enemy money drops once for the team."),
-                new Upgrade("ammo","Deep pockets","Utility",20,45,1.13,"Increase magazine capacity."),
-                new Upgrade("infinite","Bottomless reserves","Utility",1,4500,1,"Automatically refill ordinary guns reserve ammo; still reload"),
-                new Upgrade("regen","Field medic","Utility",5,350,1.7,"Heal half a heart or repair 1 Robot armor at each interval."),
-                new Upgrade("keys","Locksmith","Utility",2,650,2.5,"Receive shared keys on each eligible floor."),
-                new Upgrade("discount","Haggler","Utility",10,100,1.28,"Reduce ordinary shop prices once for the team."),
-                new Upgrade("loot","Treasure hunter","Fortune",10,180,1.27,"Raise an eligible reward-room chest by one tier."),
-                new Upgrade("rainbow","Prismatic luck","Fortune",5,900,1.7,"Convert eligible reward-room chests into rainbow chests."),
-                new Upgrade("starting","Prepared for war","Fortune",3,900,2.1,"Start with AK-47, then Ammo Belt, then Utility Belt (cumulative)")
+                new Upgrade("damage","Ballistics","Combat",40,45,1.115,"Multiplies damage on eligible attacks."),
+                new Upgrade("fire","Rapid fire","Combat",20,60,1.16,"Multiplies fire rate. Ammo drains faster."),
+                new Upgrade("reload","Quick hands","Combat",20,55,1.15,"Multiplies reload time. Later ranks save less time."),
+                new Upgrade("health","Vitality","Combat",5,250,1.8,"Adds max hearts or starting Robot armor."),
+                new Upgrade("speed","Footwork","Combat",20,65,1.14,"Multiplies movement speed."),
+                new Upgrade("accuracy","Precision","Combat",10,55,1.25,"Multiplies spread. No gain at zero spread."),
+                new Upgrade("bossdamage","Boss hunter","Combat",10,130,1.25,"Boosts boss damage without removing caps."),
+                new Upgrade("projectiles","Echo rounds","Combat",5,500,1.65,"Adds percentage points to native echo rolls."),
+                new Upgrade("boss","Limit breaker","Combat",1,5000,1,"Fixed: bypass damage caps on processed shots."),
+                new Upgrade("money","Scavenger","Utility",20,55,1.14,"Multiplies enemy cash once per team. Drops round."),
+                new Upgrade("ammo","Deep pockets","Utility",20,45,1.13,"Larger magazines. Native clip limits apply."),
+                new Upgrade("infinite","Bottomless reserves","Utility",1,4500,1,"Fixed: refills eligible reserves. Still reload."),
+                new Upgrade("regen","Field medic","Utility",5,350,1.7,"Heal half a heart or repair one Robot armor."),
+                new Upgrade("keys","Locksmith","Utility",2,650,2.5,"Adds team keys per regular floor. No Rat lair."),
+                new Upgrade("discount","Haggler","Utility",10,100,1.28,"Multiplies team prices. Some shops are exempt."),
+                new Upgrade("loot","Treasure hunter","Fortune",10,180,1.27,"Roll +1 tier on D-A reward chests. No Rainbow Mode."),
+                new Upgrade("rainbow","Prismatic luck","Fortune",5,900,1.7,"Keep or Rat quest complete. No Rainbow Mode."),
+                new Upgrade("starting","Prepared for war","Fortune",3,900,2.1,"Fixed starting gear for player one. Random guns vary.")
             });
     }
 }

@@ -13,6 +13,7 @@ If another mod occupies the rug, the Archivist checks two nearby sites.
 - Persistent, profile-local progression with backups and configurable reward rate.
 - Damage, fire rate, health, movement, magazine size, reserve refill, loot and other upgrades.
 - Native three-category Archivist shop. Choose a row with the mouse, wheel, W/S or up/down. Change categories with A/D, left/right or Tab. Enter or Space purchases one rank. Controller input uses the game's directional selection, menu select and cancel actions.
+- [Balance and starter compatibility](docs/PHASE6.md) covers all 18 upgrades and fractional income.
 - The shard counter follows the key display. Choose Rewards, Always or Hidden under Interface.
 
 ## Custom progression

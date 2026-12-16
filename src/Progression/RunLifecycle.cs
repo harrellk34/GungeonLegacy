@@ -59,6 +59,18 @@ namespace GungeonLegacy
     {
         internal const int Armor = 8;
 
+        // Receipt bits describe slots. Only pre-change in-flight deliveries use the old IDs.
+        internal static int Pickup(int part, bool legacy)
+        {
+            switch (part)
+            {
+                case 1: return 15;
+                case 2: return legacy ? 134 : 240;
+                case 4: return legacy ? 131 : 115;
+                default: throw new System.ArgumentOutOfRangeException("part");
+            }
+        }
+
         internal static int StarterMask(int rank, bool robotArmor)
         {
             return ((1 << rank) - 1) | (robotArmor ? Armor : 0);

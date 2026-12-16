@@ -52,7 +52,7 @@ namespace GungeonLegacy
                 case "speed": return "+" + Percent(MovementSpeed(rank)-1) + " movement speed";
                 case "accuracy": return Percent(1-Spread(rank)) + " less spread";
                 case "bossdamage": return "+" + Percent(BossDamage(rank)-1) + " boss damage";
-                case "projectiles": return "+" + Percent(ShadowBulletChance(rank)/100) + " extra-shot chance";
+                case "projectiles": return "+" + ShadowBulletChance(rank).ToString("0.##",CultureInfo.InvariantCulture) + " pts echo chance";
                 case "money": return "+" + Percent(EnemyMoney(rank)-1) + " enemy money";
                 case "ammo": return "+" + Percent(MagazineCapacity(rank)-1) + " magazine capacity";
                 case "regen": return "Every " + HealingInterval(rank) + " combat rooms";
@@ -60,7 +60,7 @@ namespace GungeonLegacy
                 case "discount": return Percent(1-ShopPrice(rank)) + " off ordinary shop prices";
                 case "loot": return Percent(TreasureChance(rank)/100) + " chance";
                 case "rainbow": return Percent(RainbowChance(rank)/100) + " rainbow chance";
-                case "starting": return new[] {"None","AK-47","AK-47 + Ammo Belt","AK-47 + Ammo Belt + Utility Belt"}[rank];
+                case "starting": return new[] {"None","AK-47","AK-47 + Crutch","AK-47 + Crutch + Ballot"}[rank];
                 default: return "Unlocked";
             }
         }

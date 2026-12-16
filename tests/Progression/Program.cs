@@ -12,14 +12,14 @@ internal static class Program
         {
             ShopNavigation, ShopQuotes, PurchaseDebounce,
             ArchivistPlacement, CatalogAndPriceCurves, StatScaling, EchoRoundsUsesNativePercentagePoints,
-            CreditsAndRewardScaling, PurchasePersistsBeforeReportingSuccess,
+            CreditsAndRewardScaling, FractionalPersistence, FractionalRates, PurchasePersistsBeforeReportingSuccess,
             InsufficientCurrencySkipsWrite, MaximumRankSkipsWrite,
             FailedSaveRollsBackPurchase, WriteExceptionRollsBackPurchase,
             PrototypeSaveRoundTrip, MissingAndBackupSaves, MalformedAndCorruptSaves,
             RankValidation, FreshRunPreservesProgression,
             SettingBounds, ScaledStats, DiscreteBenefits, BonusOdds, PriceAndRewardRules, RunScalePersistence, ShopPreviews,
             SnapshotReceipts,
-            RunTransitions, GrantRetries, PendingGrantCompatibility, CoopEconomy, WoundedResume,
+            RunTransitions, StarterCatalog, StarterMigration, GrantRetries, PendingGrantCompatibility, CoopEconomy, WoundedResume,
             ChestProbabilities, ChestEligibility, ModeEligibility, DuplicateEvents
         };
 
@@ -194,15 +194,48 @@ internal static class Program
     private static void CreditsAndRewardScaling()
     {
         var progress = new ProgressState();
-        progress.Credit(ProgressState.ScaleReward(3, .5f));
-        progress.Credit(ProgressState.ScaleReward(45, 2f));
-        Equal(92L, progress.Balance, "rounded rewards credited to wallet");
-        Equal(92L, progress.Earned, "lifetime earnings");
-        Equal(1, ProgressState.ScaleReward(3, 0f), "minimum reward");
-        Equal(4, ProgressState.ScaleReward(45, 0f), "lower multiplier bound and midpoint-to-even rounding");
-        Equal(30, ProgressState.ScaleReward(3, 100f), "upper multiplier bound");
-        Equal(3, ProgressState.ScaleReward(3, float.NaN), "NaN multiplier");
-        Equal(3, ProgressState.ScaleReward(3, float.PositiveInfinity), "infinite multiplier");
+        Equal(1,progress.Earn(3,.5f),"room");
+        Equal(90,progress.Earn(45,2),"boss");
+        Equal(91L,progress.Balance,"whole shards");
+        Equal(91L,progress.Earned,"lifetime earnings");
+        Equal(0,progress.Earn(3,0),"lower bound");
+        Equal(5,progress.Earn(45,0),"carry across reward types");
+        Equal(30,progress.Earn(3,100),"upper bound");
+        Equal(3,progress.Earn(3,float.NaN),"NaN");
+        Equal(3,progress.Earn(3,float.PositiveInfinity),"infinity");
+    }
+
+    private static void FractionalRates()
+    {
+        float[] rates = { .25f,.5f,1,1.5f,10,.1f,.333f };
+        foreach (float rate in rates)
+        {
+            var state = new ProgressState();
+            for (int i=1;i<=10000;i++)
+            {
+                state.Earn(1,rate);
+                Equal((long)(i*(decimal)rate),state.Balance,"kill sequence " + rate);
+            }
+            Equal(0,state.ShardRemainder,"no cumulative drift");
+        }
+    }
+
+    private static void FractionalPersistence()
+    {
+        var state = ProgressSave.Deserialize(Prototype());
+        Equal(0,state.ShardRemainder,"older schema 1");
+        Equal(0,state.Earn(1,.25f),"no whole credit");
+        state.Arrive(Arrival.Fresh,true,false);
+        state.Arrive(Arrival.NextFloor,true,false);
+        var copy = ProgressSave.Deserialize(ProgressSave.Serialize(state));
+        copy.Arrive(Arrival.Resume,true,false);
+        Equal(1370L,copy.Balance,"balance unchanged");
+        Equal(0,copy.Earn(1,.5f),"changed multiplier");
+        Equal(1,copy.Earn(1,.25f),"previous fraction preserved");
+        Equal(9501L,copy.Earned,"lifetime whole only");
+        foreach (string value in new[] { "-1","10000000","bad","0.3" })
+            Throws<InvalidDataException>(() => ProgressSave.Deserialize(Prototype().Concat(
+                new[] {"shardRemainder="+value})),"invalid remainder");
     }
 
     private static void PurchasePersistsBeforeReportingSuccess()
@@ -462,6 +495,56 @@ internal static class Program
         Equal(false,run.Owns(shortcut),"death and return");
     }
 
+    private static void StarterCatalog()
+    {
+        var state = ProgressSave.Deserialize(Prototype());
+        var upgrade = UpgradeCatalog.All.Single(u => u.Id=="starting");
+        int[] ids = {15,240,115};
+        string[] names = {"AK-47","AK-47 + Crutch","AK-47 + Crutch + Ballot"};
+        for (int rank=1;rank<=3;rank++)
+        {
+            state.RestoreRank(upgrade,rank);
+            state.Arrive(Arrival.Fresh,true,false,5);
+            Equal((1<<rank)-1,state.PendingStarter,"cumulative slots");
+            Equal(names[rank-1],new ShopQuote(state,upgrade,1,5,true).Current,"fixed gear");
+            for (int i=0;i<rank;i++)
+            {
+                int part = 1<<i;
+                Equal(ids[i],Grants.Pickup(part,state.LegacyStarter),"native ID");
+                Equal(true,Grants.Starter(state,part,() => true),"deliver");
+                Equal(false,Grants.Starter(state,part,UnexpectedSave),"no duplicate");
+            }
+            Equal(state.RunKey,state.StarterGrant,"completed grant");
+        }
+    }
+
+    private static void StarterMigration()
+    {
+        var state = ProgressSave.Deserialize(Prototype());
+        state.RestoreRank(UpgradeCatalog.All.Single(u => u.Id=="starting"),3);
+        state.Arrive(Arrival.Fresh,true,false);
+        Grants.Starter(state,1,() => true);
+        var lines = ProgressSave.Serialize(state);
+        var old = ProgressSave.Deserialize(lines.Where(x => !x.StartsWith("starterCatalog=")));
+        old.Arrive(Arrival.Resume,true,false);
+        Equal(6,old.PendingStarter,"keep completed slot");
+        Equal(134,Grants.Pickup(2,old.LegacyStarter),"prior pending catalog");
+        Grants.Starter(old,2,() => true);
+        old = ProgressSave.Deserialize(ProgressSave.Serialize(old));
+        Equal(131,Grants.Pickup(4,old.LegacyStarter),"prior catalog across saves");
+        old.Arrive(Arrival.Fresh,true,false);
+        Equal(7,old.PendingStarter,"new run");
+        Equal(false,old.LegacyStarter,"switch automatically");
+        var current = ProgressSave.Deserialize(lines);
+        current.Arrive(Arrival.Resume,true,false);
+        Equal(6,current.PendingStarter,"partial current grant");
+        Throws<InvalidDataException>(() => ProgressSave.Deserialize(lines.Where(
+            x => !x.StartsWith("pendingStarter="))),"missing slot mask");
+        Equal(240,Grants.Pickup(2,current.LegacyStarter),"new pending catalog");
+        Throws<InvalidDataException>(() => ProgressSave.Deserialize(lines.Select(
+            x => x.StartsWith("starterCatalog=") ? "starterCatalog=3" : x)),"unknown catalog");
+    }
+
     private static void GrantRetries()
     {
         var state = ProgressSave.Deserialize(Prototype());
@@ -659,10 +742,10 @@ internal static class Program
         Equal(true,state.TryPurchase(Ballistics(),() => true,.5f),"discount applied");
         Equal(78L,state.Balance,"quoted price charged");
         Equal(1,state.Rank("damage"),"rank retained");
-        Equal(1,ProgressState.ScaleReward(1,.25f),"minimum award");
-        Equal(2,ProgressState.ScaleReward(1,2.5f),"reward ties to even");
-        Equal(4,ProgressState.ScaleReward(3,1.25f),"scaled room");
-        Equal(450,ProgressState.ScaleReward(45,10),"scaled boss");
+        Equal(0,state.Earn(1,.25f),"bank partial");
+        Equal(2,state.Earn(1,2.5f),"bank another half");
+        Equal(4,state.Earn(3,1.25f),"scaled room with carry");
+        Equal(450,state.Earn(45,10),"scaled boss");
     }
 
     private static void RunScalePersistence()
@@ -695,7 +778,7 @@ internal static class Program
         var e = new UpgradeEffects(1.5f);
         string[] expected = {"+7.5% damage","+7.5% fire rate","6.98% shorter reload time",
             "+2 hearts / +3 Robot armor","+4.5% movement speed","6% less spread","+7.5% boss damage",
-            "+15% extra-shot chance","Unlocked","+15% enemy money","+15% magazine capacity",
+            "+15 pts echo chance","Unlocked","+15% enemy money","+15% magazine capacity",
             "Unlocked","Every 11 combat rooms","+2 keys per floor","4.5% off ordinary shop prices",
             "6% chance","1.5% rainbow chance","AK-47"};
         for (int i=0;i<expected.Length;i++)

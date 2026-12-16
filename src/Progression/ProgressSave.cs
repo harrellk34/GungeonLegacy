@@ -41,6 +41,12 @@ namespace GungeonLegacy
                 StarterGrant = ReadField(fields, "starter"),
                 RegenRooms = (int)Math.Min(12, ReadNumber(fields, "regenRooms"))
             };
+            if (fields.ContainsKey("shardRemainder"))
+            {
+                long units = ReadNumber(fields,"shardRemainder");
+                if (units >= ProgressState.UnitsPerShard) throw new InvalidDataException("Invalid shard remainder");
+                progress.ShardRemainder = (int)units;
+            }
             string effect;
             if (fields.TryGetValue("runEffect",out effect))
                 progress.RunEffect = Scaling.Effect(Scaling.Number(effect,1));
@@ -57,7 +63,7 @@ namespace GungeonLegacy
             }
             // Older schema-1 files have no unfinished deliveries. Never infer a
             // missing purchase from an empty prototype starter marker.
-            if (fields.ContainsKey("pendingStarter"))
+            if (fields.ContainsKey("pendingStarter") || fields.ContainsKey("starterCatalog"))
             {
                 long mask = ReadNumber(fields, "pendingStarter");
                 int allowed = Grants.StarterMask(progress.Rank("starting"), progress.Rank("health") > 0);
@@ -65,6 +71,12 @@ namespace GungeonLegacy
                     (progress.RunKey.Length == 0 || progress.StarterGrant.Length != 0)))
                     throw new InvalidDataException("Invalid pending starter grants");
                 progress.PendingStarter = (int)mask;
+                string catalog;
+                if (fields.TryGetValue("starterCatalog",out catalog))
+                {
+                    if (catalog != "2") throw new InvalidDataException("Unknown starter catalog");
+                }
+                else progress.LegacyStarter = mask != 0;
             }
             return progress;
         }
@@ -86,10 +98,15 @@ namespace GungeonLegacy
             };
             foreach (var upgrade in UpgradeCatalog.All)
                 lines.Add("rank." + upgrade.Id + "=" + progress.Rank(upgrade.Id).ToString(Invariant));
+            if (progress.ShardRemainder != 0)
+                lines.Add("shardRemainder=" + progress.ShardRemainder.ToString(Invariant));
             if (progress.RunEffect != 1)
                 lines.Add("runEffect=" + progress.RunEffect.ToString("R",Invariant));
             if (progress.PendingStarter != 0)
+            {
                 lines.Add("pendingStarter=" + progress.PendingStarter.ToString(Invariant));
+                if (!progress.LegacyStarter) lines.Add("starterCatalog=2");
+            }
             return lines.ToArray();
         }
 
