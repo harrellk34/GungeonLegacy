@@ -130,7 +130,7 @@ internal static class Program
             "bossdamage 10 130 1.25", "projectiles 5 500 1.65", "boss 1 5000 1",
             "money 20 55 1.14", "ammo 20 45 1.13", "infinite 1 4500 1",
             "regen 5 350 1.7", "keys 2 650 2.5", "discount 10 100 1.28",
-            "loot 10 180 1.27", "rainbow 5 900 1.7", "starting 3 900 2.1"
+            "loot 10 180 1.27", "rainbow 5 900 1.55", "starting 3 900 2.1"
         };
 
         Equal(18, UpgradeCatalog.All.Count, "catalog count");
@@ -157,7 +157,7 @@ internal static class Program
             rankCount += upgrade.Cap;
         }
         Equal(207, rankCount, "total ranks");
-        Equal(130570L, total, "total price");
+        Equal(126600L, total, "total price");
     }
 
     private static void StatScaling()

@@ -27,7 +27,7 @@
 
 ## Phase 6 balance
 
-Review the [18 upgrade curves and proposed trials](PHASE6.md) alongside [candidate verification](QA.md#phase-6-candidate). Keep current tuning until owner approval.
+Review the [18 upgrade curves and proposed trials](PHASE6.md) alongside [candidate verification](QA.md#phase-6-candidate). Phase 7 applies the approved Prismatic Luck price reduction only. Ballistics remains unchanged.
 
 ## Release and later work
 

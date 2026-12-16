@@ -52,7 +52,7 @@ namespace GungeonLegacy
                 new Upgrade("keys","Locksmith","Utility",2,650,2.5,"Adds team keys per regular floor. No Rat lair."),
                 new Upgrade("discount","Haggler","Utility",10,100,1.28,"Multiplies team prices. Some shops are exempt."),
                 new Upgrade("loot","Treasure hunter","Fortune",10,180,1.27,"Roll +1 tier on D-A reward chests. No Rainbow Mode."),
-                new Upgrade("rainbow","Prismatic luck","Fortune",5,900,1.7,"Keep or Rat quest complete. No Rainbow Mode."),
+                new Upgrade("rainbow","Prismatic luck","Fortune",5,900,1.55,"Keep or Rat quest complete. No Rainbow Mode."),
                 new Upgrade("starting","Prepared for war","Fortune",3,900,2.1,"Fixed starting gear for player one. Random guns vary.")
             });
     }

@@ -93,5 +93,5 @@ if (!$BuildOnly) {
     }
     Copy-Item -LiteralPath $out -Destination $existing -Force
     Write-Host "Installed: $target\GungeonLegacy.dll" -ForegroundColor Green
-    Write-Host 'Launch modded in r2modman. Find the Archivist near your Breach spawn. Your save and config are under this profile''s BepInEx\config.'
+    Write-Host 'Launch modded in r2modman. Look for the Archivist on the east rug in the Breach. Your save and config are under this profile''s BepInEx\config.'
 }

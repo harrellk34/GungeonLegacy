@@ -1,5 +1,7 @@
 # Phase 6 balance review
 
+> Historical baseline. Phase 7 lowered Prismatic Luck growth to 1.55. The current total is 13,010 shards for Prismatic Luck and 126,600 for all 207 ranks at 1x. Ballistics is unchanged.
+
 All values use 1x settings. For each rank already owned r, the next price is 5 times the ceiling of (base times growth^r divided by 5). First and last are individual purchases. Total sums each rounded price. Effects compare the first purchase with the cap before native rounding, other items and mode restrictions. See [settings](SETTINGS.md) for scaling and [eligibility](PHASE2.md) for exceptions.
 
 | Upgrade | Ranks | First | Last | Total | First to maximum | Practical limit or interaction |
