@@ -25,6 +25,10 @@
 - The east rug, checked fallback sites, runtime art, native animation and nonblocking props are covered in [Phase 4 QA](QA.md#phase-4-archivist).
 - Recheck placement alongside other Breach mods and verify simultaneous approaches in local co-op before release.
 
+## Phase 6 balance
+
+Review the [18 upgrade curves and proposed trials](PHASE6.md) alongside [candidate verification](QA.md#phase-6-candidate). Keep current tuning until owner approval.
+
 ## Release and later work
 
 - Complete [manual QA](QA.md) on a new profile with the exact candidate ZIP. Document observed results and collect actual in-game screenshots. Test combinations with other progression mods after the baseline passes.

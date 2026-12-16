@@ -29,8 +29,8 @@ The 207 ranks cost 130,570 shards. A model floor with 40 ordinary kills, 10 clea
 
 No tuning applied. Evaluate these independently against the same baseline.
 
-- Trial Ballistics growth of 1.105 instead of 1.115. It consumes 23.1% of the entire wallet today. Compare time to finish and late boss kill times with Limit breaker before reducing the grind.
-- Trial Prismatic luck growth of 1.55 instead of 1.70. Its last point costs more than all ten Treasure hunter ranks. Before Rat completion, two eligible Keep placements give only a 9.75% chance of any conversion at cap. Measure eligible placements and actual conversions separately.
+- Trial Ballistics growth of 1.105 instead of 1.115. This would lower the total from 30,165 to 22,910. It consumes 23.1% of the entire wallet today. Compare time to finish and late boss kill times with Limit breaker before reducing the grind.
+- Trial Prismatic luck growth of 1.55 instead of 1.70. This would reduce the total from 16,980 to 13,010. Its current last point costs more than all ten Treasure hunter ranks. Before Rat completion, two eligible Keep placements give only a 9.75% chance of any conversion at cap. Measure eligible placements and actual conversions separately.
 - Keep Prepared for war at 900 / 1,890 / 3,970 pending matched early-floor runs. Compare clear time, hits taken and reward frequency at each step. Check whether the guaranteed gun and homing crowd out early purchases. Leave other curves unchanged pending play data.
 
 ## Save compatibility
