@@ -169,7 +169,15 @@ public sealed class Vendor : MonoBehaviour,IPlayerInteractable {
         atlas.Apply(false,true);
         var data=tk2dSpriteCollectionData.CreateFromTexture(atlas,tk2dSpriteCollectionSize.PixelsPerMeter(16),names,rects,pivots);
         data.transform.SetParent(stand,false);
+        // Reskin Switcher keys on the Unity name. MtG normalizes spriteCollectionName
+        // before SetSprite runs, but CreateFromTexture leaves that field null.
+        data.name=data.spriteCollectionName=data.assetName="GungeonLegacyArchivist";
+        data.spriteCollectionGUID="2c6741eae68b4b729b619bc11b8ff05e";
+        // Keep the factory's atlas, materials and definitions. Resolve their IDs,
+        // material instances and name lookup before replacement hooks see them.
         data.material.shader=material.shader;
+        data.InitMaterialIds();
+        data.inst.InitDictionary();
         var clips=new tk2dSpriteAnimationClip[2];
         int index=0;
         for(int i=0;i<clips.Length;i++) {

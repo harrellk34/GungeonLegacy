@@ -3,6 +3,7 @@
 ## 0.1.0 — initial release candidate
 
 - Reduced Prismatic Luck price growth from 1.70 to 1.55. At default prices, all five ranks now cost 13,010 shards together, down from 16,980. The first rank still costs 900 and the maximum chance stays at 5% with default settings. Existing purchases carry over without refunds.
+- Fixed the Archivist reverting to backup art when sprite replacements are pending with mods such as Reskin Switcher.
 - Added first-run and installation guides with a picture of the Archivist in the Breach.
 - Made Prepared for war grant AK-47, Crutch and Ballot cumulatively. Unfinished older deliveries retain their original items.
 - Preserved fractional shard income across saves and clarified upgrade previews and restrictions.
