@@ -51,8 +51,14 @@ Use a disposable non-Default profile and a backed-up native save slot. Never ove
 5. Change effectiveness midrun. Check health, armor, keys, ammo, healing and chest chance stay on the original scale across floors and Save and Quit / Continue. Quick Restart and verify the new scale once. Repeat at 0.25x and 5x with Robot and a co-op partner. Use the [effect table](SETTINGS.md) and repeat the gameplay mode exclusions.
 6. In a disposable BepInEx-only profile load the same DLL. Verify the fallback log line, absence of ReflectionTypeLoadException, CFG-only operation and unchanged progression. Test malformed numeric entries in this profile only.
 
+## 1.0.0 candidate observations
+
+The pre-publication DLL passed local ZIP import in r2modman on Windows with Steam EtG 2.1.9. A disposable profile used copied native saves and a separate fixture for positioning, transitions and a room clear. The Marine opened the animated Archivist on the east rug, navigated all tabs and bought Ballistics for 45 of 100 shards. A normal run logged 1.05× damage. The HUD showed 58 shards after the clear. The next process retained that balance and rank, and a player kill awarded one shard.
+
+The same plugin ran with file settings alone and with Gunfiguration 1.2.0, Mod the Gungeon API 1.9.3 and Gungeon Relics 0.1.0. Both vendors appeared. Shutdown errors in Alexandria and Miku also occurred without Legacy. A fixture query during loading failed and was repeated after generation. These checks predate the final packaging and license changes. The table above tracks independent verification of the final artifact.
+
 ## Earlier development checks
 
 On Windows with Steam EtG 2.1.9, Unity 2017.4.27, BepInExPack_EtG 5.4.2101, MtG API 1.9.3 and Gunfiguration 1.2.0, earlier builds passed startup, menu persistence and fallback startup without optional plugins. Solo checks covered Archivist animation, movement through props, Escape and foyer teardown.
 
-A disposable solo fixture at `ee2ffb1` verified cumulative starter grants across two Quick Restarts, fractional income across relaunch, duplicate kill suppression and a native Continue with preserved health and one destination key grant. It invoked the save directly. Repeat using the elevator. Natural kill and boss attribution, probability sampling, Robot, random guns, physical controllers, co-op and failed deliveries still need live coverage.
+A disposable solo fixture at `59c1cf0` verified cumulative starter grants across two Quick Restarts, fractional income across relaunch, duplicate kill suppression and a native Continue with preserved health and one destination key grant. It invoked the save directly. Repeat using the elevator. Natural kill and boss attribution, probability sampling, Robot, random guns, physical controllers, co-op and failed deliveries still need live coverage.

@@ -17,7 +17,7 @@ SCRIPT = ROOT / 'packaging/package.py'
 SPEC = importlib.util.spec_from_file_location('release_package', SCRIPT)
 PACKAGE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(PACKAGE)
-ORIGINAL_PROTOTYPE = 'df9b1ecdb9c99f7cbf79ccc3a0d63ea3fd5ff76b'
+ORIGINAL_PROTOTYPE = 'refs/tags/v0.1.0'
 ARTIFACT = Path('build/GungeonLegacy.dll')
 ZIP_DLL = 'plugins/GungeonLegacy.dll'
 
@@ -32,6 +32,7 @@ class PackagingTests(unittest.TestCase):
             '.gitignore': '/build/\n/dist/\n',
             'Install.ps1': '# tracked test build script',
             'src/Game/Legacy.cs': '[BepInPlugin(Id, "Gungeon Legacy", "1.0.0")]',
+            'LICENSE': 'test license',
             'CHANGELOG.md': '# tracked changelog',
             'packaging/manifest.json': '{"version_number":"1.0.0"}',
             'packaging/README.md': '# tracked readme',
@@ -69,6 +70,7 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(old, stale_path.read_bytes())
         with zipfile.ZipFile(output) as archive:
             self.assertIsNone(archive.testzip())
+            self.assertEqual(b'test license', archive.read('LICENSE'))
             self.assertEqual(candidate, archive.read(ZIP_DLL))
             provenance = json.loads(archive.read('BUILDINFO.json'))
             self.assertTrue(provenance['gunfiguration_menu'])

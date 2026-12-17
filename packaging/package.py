@@ -64,7 +64,8 @@ def build_package(root, game_folder, profile_folder):
             with zipfile.ZipFile(pending_path, 'w', zipfile.ZIP_DEFLATED) as archive:
                 for name in ('manifest.json', 'README.md', 'icon.png'):
                     archive.write(assets / name, name)
-                archive.write(snapshot / 'CHANGELOG.md', 'CHANGELOG.md')
+                for name in ('CHANGELOG.md', 'LICENSE'):
+                    archive.write(snapshot / name, name)
                 archive.writestr('BUILDINFO.json', json.dumps(build_info, indent=2) + '\n')
                 archive.writestr('plugins/GungeonLegacy.dll', dll)
             pending_path.replace(output)

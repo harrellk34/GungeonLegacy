@@ -2,7 +2,7 @@
   "name": "GungeonLegacy",
   "version_number": "1.0.0",
   "website_url": "https://github.com/harrellk34/GungeonLegacy",
-  "description": "Keep Legacy Shards between runs and spend them at the Archivist in the Breach. Choose from 18 permanent upgrades for combat, utility and loot.",
+  "description": "Gungeon Legacy — A Meta Progression Mod for Enter the Gungeon. Earn Legacy Shards and spend them at the Archivist in the Breach on 18 permanent upgrades.",
   "dependencies": [
     "BepInEx-BepInExPack_EtG-5.4.2101"
   ]

@@ -1,4 +1,4 @@
-# Gungeon Legacy 1.0.0
+# Gungeon Legacy — A Meta Progression Mod
 
 Turn a short run into a permanent upgrade. Collect **Legacy Shards** from enemies, combat rooms and bosses. Keep your shards after death and spend them in the Breach.
 
@@ -31,3 +31,9 @@ Without the menu, close the game and edit `BepInEx/config/kieran.gungeon.legacy.
 - For manual installation, close the game and copy `plugins/GungeonLegacy.dll` from the package into your profile's `BepInEx/plugins/GungeonLegacy/` folder. Keep only one copy and leave your config folder intact.
 
 [Upgrade reference and screenshots](https://github.com/harrellk34/GungeonLegacy#upgrade-reference) · [Settings](https://github.com/harrellk34/GungeonLegacy/blob/main/docs/SETTINGS.md)
+
+## License and credits
+
+The MIT license covers Gungeon Legacy's original code. *Enter the Gungeon* is a game by Dodge Roll, published by Devolver Digital. Game art and screenshots remain subject to their respective owners' rights.
+
+This independent mod uses BepInEx and HarmonyX. The optional settings menu uses Gunfiguration and Mod the Gungeon API. These dependencies are distributed separately under their own terms.
