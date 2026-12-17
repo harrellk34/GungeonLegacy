@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — first public release candidate
+## 1.0.0 — first public release
 
 - Earn persistent Legacy Shards and spend them on 18 permanent upgrades across Combat, Utility and Fortune.
 - Visit the animated Archivist in the Breach. Preview purchases in the native shop and track rewards below the key counter.

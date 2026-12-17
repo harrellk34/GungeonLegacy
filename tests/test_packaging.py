@@ -31,9 +31,9 @@ class PackagingTests(unittest.TestCase):
         files = {
             '.gitignore': '/build/\n/dist/\n',
             'Install.ps1': '# tracked test build script',
-            'src/Game/Legacy.cs': '[BepInPlugin(Id, "Gungeon Legacy", "0.1.0")]',
+            'src/Game/Legacy.cs': '[BepInPlugin(Id, "Gungeon Legacy", "1.0.0")]',
             'CHANGELOG.md': '# tracked changelog',
-            'packaging/manifest.json': '{"version_number":"0.1.0"}',
+            'packaging/manifest.json': '{"version_number":"1.0.0"}',
             'packaging/README.md': '# tracked readme',
             'packaging/icon.png': 'test fixture',
         }
@@ -47,8 +47,8 @@ class PackagingTests(unittest.TestCase):
 
     def test_rebuild_from_commit_ignores_existing_same_version_dll(self):
         # Simulate a stale, same-version binary left by an earlier build.
-        old = b'MZ prototype 0.1.0'
-        candidate = b'MZ candidate 0.1.0'
+        old = b'MZ prototype 1.0.0'
+        candidate = b'MZ candidate 1.0.0'
         stale_path = self.repo / ARTIFACT
         stale_path.parent.mkdir()
         stale_path.write_bytes(old)
@@ -65,6 +65,7 @@ class PackagingTests(unittest.TestCase):
         with patch.object(PACKAGE, 'compile_snapshot', side_effect=compile_snapshot) as build:
             output = PACKAGE.build_package(self.repo, self.repo, self.repo)
         build.assert_called_once()
+        self.assertEqual('GungeonLegacy-v1.0.0.zip', output.name)
         self.assertEqual(old, stale_path.read_bytes())
         with zipfile.ZipFile(output) as archive:
             self.assertIsNone(archive.testzip())
@@ -78,7 +79,7 @@ class PackagingTests(unittest.TestCase):
     def test_no_fallback_to_existing_dll_when_compile_fails(self):
         stale_path = self.repo / ARTIFACT
         stale_path.parent.mkdir()
-        stale_path.write_bytes(b'MZ prototype 0.1.0')
+        stale_path.write_bytes(b'MZ prototype 1.0.0')
         with patch.object(PACKAGE, 'compile_snapshot', side_effect=subprocess.CalledProcessError(1, 'compiler')):
             with self.assertRaises(subprocess.CalledProcessError):
                 PACKAGE.build_package(self.repo, self.repo, self.repo)
@@ -131,7 +132,7 @@ class LocalPackagingIntegration(unittest.TestCase):
                                 '-ProfileFolder', str(profile), '-Plugin', str(checked)], check=True)
                 self.assertTrue(prototype_dll.startswith(b'MZ') and packaged_dll.startswith(b'MZ'))
                 self.assertIn(b'0.1.0', prototype_dll)
-                self.assertIn(b'0.1.0', packaged_dll)
+                self.assertIn(json.loads(archive.read('manifest.json'))['version_number'].encode('ascii'), packaged_dll)
                 self.assertNotEqual(prototype_dll, packaged_dll)
                 self.assertEqual(prototype_dll, stale_path.read_bytes())
                 provenance = json.loads(archive.read('BUILDINFO.json'))

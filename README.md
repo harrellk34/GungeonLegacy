@@ -1,4 +1,4 @@
-# Gungeon Legacy
+# Gungeon Legacy 1.0.0
 
 Gungeon Legacy adds permanent progression to *Enter the Gungeon*. Earn **Legacy Shards** during a run, keep them after death and spend them at the Archivist in the Breach. All characters in your mod profile share the same wallet and **18 upgrades across 207 ranks**.
 
@@ -11,12 +11,12 @@ Gungeon Legacy adds permanent progression to *Enter the Gungeon*. Earn **Legacy 
 ### Thunderstore or r2modman
 
 1. Choose **Enter the Gungeon** and select a profile in Thunderstore Mod Manager or r2modman.
-2. Once listed, search for **GungeonLegacy** and install it with its required dependency, [BepInExPack_EtG](https://thunderstore.io/c/enter-the-gungeon/p/BepInEx/BepInExPack_EtG/).
+2. Search for **GungeonLegacy** and install it with its required dependency, [BepInExPack_EtG](https://thunderstore.io/c/enter-the-gungeon/p/BepInEx/BepInExPack_EtG/).
 3. Select **Start modded** and choose a character.
 
 ### Manual DLL installation
 
-With the game closed, install BepInExPack_EtG and download the packaged ZIP from [GitHub Releases](https://github.com/harrellk34/GungeonLegacy/releases) when available. The **Source code** archives contain developer files only.
+With the game closed, install BepInExPack_EtG and download `GungeonLegacy-v1.0.0.zip` from [GitHub Releases](https://github.com/harrellk34/GungeonLegacy/releases). The **Source code** archives contain developer files only.
 
 Copy `plugins/GungeonLegacy.dll` from the package into `BepInEx/plugins/GungeonLegacy/` under your active profile or manual game installation. Create that folder if needed. Keep one copy of the DLL and leave your config folder intact when updating.
 

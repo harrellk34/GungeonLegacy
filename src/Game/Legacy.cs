@@ -8,7 +8,7 @@ using UnityEngine;
 namespace GungeonLegacy {
 [BepInDependency("pretzel.etg.gunfig", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("etgmodding.etg.mtgapi", BepInDependency.DependencyFlags.SoftDependency)]
-[BepInPlugin(Id, "Gungeon Legacy", "0.1.0")]
+[BepInPlugin(Id, "Gungeon Legacy", "1.0.0")]
 public sealed partial class Legacy : BaseUnityPlugin {
     public const string Id = "kieran.gungeon.legacy";
     internal static Legacy Instance;

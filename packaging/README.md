@@ -1,4 +1,4 @@
-# Gungeon Legacy
+# Gungeon Legacy 1.0.0
 
 Turn a short run into a permanent upgrade. Collect **Legacy Shards** from enemies, combat rooms and bosses. Keep your shards after death and spend them in the Breach.
 

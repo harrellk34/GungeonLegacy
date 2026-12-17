@@ -1,4 +1,4 @@
-# Release testing
+# Release testing for 1.0.0
 
 Run the [automated checks and clean build](BUILD.md) first. Test the exact ZIP intended for distribution. Record the commit, DLL hash, game version, profile dependencies, character, mode and results. Treat earlier observations as background only.
 

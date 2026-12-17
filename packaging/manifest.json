@@ -1,6 +1,6 @@
 {
   "name": "GungeonLegacy",
-  "version_number": "0.1.0",
+  "version_number": "1.0.0",
   "website_url": "https://github.com/harrellk34/GungeonLegacy",
   "description": "Keep Legacy Shards between runs and spend them at the Archivist in the Breach. Choose from 18 permanent upgrades for combat, utility and loot.",
   "dependencies": [
