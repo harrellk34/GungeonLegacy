@@ -19,3 +19,27 @@ obj/
 *.user
 .env*
 __pycache__/
+
+# Local development notes and agent workspaces
+AGENTS.md
+/.local/
+.codex/
+.agents/
+.ai/
+.ai-*/
+agent-prompts/
+agent-prompt*.md
+agent-report*.md
+session-report*.md
+handoff*.md
+*-handoff.md
+ai-artifacts/
+ai-session*/
+agent-prompts*.txt
+agent-prompt*.txt
+session-reports/
+handoffs/
+ai-prompts/
+ai-prompt*.md
+ai-handoff*.md
+*-session-report.md

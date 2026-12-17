@@ -37,6 +37,12 @@ python packaging/package.py --game-folder 'D:\path\Enter the Gungeon' --profile-
 
 The script builds `HEAD` in an isolated directory using `Install.ps1 -BuildOnly`. The ZIP in `dist/` includes `BUILDINFO.json` with the source commit and DLL SHA-256. To run the real prototype-DLL packaging regression, set `GUNGEON_LEGACY_GAME_FOLDER` and `GUNGEON_LEGACY_PROFILE_FOLDER` to the same reference paths before running the Python suite. The local integration test requires Git history containing `df9b1ec`. Use a separate profile for manager import and gameplay QA.
 
+## Release checklist
+
+1. Extract the package into a temporary directory. Compare `source_commit` in `BUILDINFO.json` with `git rev-parse HEAD` and `dll_sha256` with `Get-FileHash` on the extracted DLL. Confirm `gunfiguration_menu` is true for a menu-enabled release.
+2. Complete the [in-game checklist](QA.md) with that package. Review the [manifest](../packaging/manifest.json), [package description](../packaging/README.md), [changelog](../CHANGELOG.md) and distribution rights.
+3. The existing tag `v0.1.0` identifies prototype `df9b1ec`. Leave it intact and agree on a distinct release tag with the owner. Attach the verified package to the GitHub release and use the same ZIP for manual Thunderstore submission after approval.
+
 ## Contributing
 
 Make focused branches and pull requests. Preserve upgrade IDs and save compatibility. Record actual build/playtest results and known limitations in PRs. No third-party game binaries, personal save files or game logs should be committed. A distribution license has not yet been selected.

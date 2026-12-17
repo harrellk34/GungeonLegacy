@@ -20,12 +20,14 @@ Use W/S to move, A/D to change tabs, Enter to buy a rank and Esc to leave. You c
 
 ## Make it your own
 
-For the in-game menu, install **CaptainPretzel-Gunfig** and **Mod the Gungeon API**. Open **Options > Mod Config > Gungeon Legacy** and confirm your changes. Try 2x shard income for a quicker start, or choose **Always** to keep the counter visible.
+For the optional in-game menu on supported builds, install **CaptainPretzel-Gunfig** and **Mod the Gungeon API**. Open **Options > Mod Config > Gungeon Legacy** and confirm your changes. Try 2x shard income for a quicker start, or choose **Always** to keep the counter visible.
 
 Without the menu, close the game and edit `BepInEx/config/kieran.gungeon.legacy.cfg` in your profile. Income and prices affect future rewards and purchases. Effectiveness changes start on a fresh run.
 
 ## Before you play
 
 - Normal and shortcut runs share progress. Local co-op uses one wallet. Seeded runs and Boss Rush disable Legacy gameplay. Rainbow Mode skips chest bonuses.
-- This is a development build. Back up `BepInEx/config/GungeonLegacy.progress.txt`, its .bak copy and your native game saves together before updating.
+- Back up `BepInEx/config/GungeonLegacy.progress.txt`, its .bak copy and your native game saves together before updating.
 - For manual installation, close the game and copy `plugins/GungeonLegacy.dll` from the package into your profile's `BepInEx/plugins/GungeonLegacy/` folder. Keep only one copy and leave your config folder intact.
+
+[Upgrade reference and screenshots](https://github.com/harrellk34/GungeonLegacy#upgrade-reference) · [Settings](https://github.com/harrellk34/GungeonLegacy/blob/main/docs/SETTINGS.md)

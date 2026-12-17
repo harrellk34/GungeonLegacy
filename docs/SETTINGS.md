@@ -42,7 +42,7 @@ Let r be the purchased rank and s the run's effectiveness. A factor multiplies t
 | Prismatic luck | r s% chance on eligible chests, at most 25% |
 | Prepared for war | Primary player starts with AK-47 (15), then also Crutch (240), then also Ballot (115). Random-gun characters follow native substitution |
 
-The [Phase 2 restrictions](PHASE2.md) still apply. Seeded and Boss Rush runs remain excluded. Rainbow runs suppress both chest effects. Neither scaling nor restoring defaults issues a grant or recalculates current health. Native effects and other mods may contribute their own modifiers.
+The [gameplay restrictions](GAMEPLAY.md) still apply. Seeded and Boss Rush runs remain excluded. Rainbow runs suppress both chest effects. Neither scaling nor restoring defaults issues a grant or recalculates current health. Native effects and other mods may contribute their own modifiers.
 
 ## Storage and fallback
 
@@ -50,7 +50,7 @@ With Gunfiguration present the saved menu values take precedence. The first regi
 
 Without the menu, close the game and edit that file. Under **Progression**, use RewardMultiplier (0.1 to 10 for compatibility), CostMultiplier (0.25 to 10) and EffectMultiplier (0.25 to 5). Under **Interface**, use HudMode and NotificationSeconds (1 to 10). The old ShowHud=false hides the fallback HUD and initializes a new menu as Hidden. Under **Testing**, use Diagnostics. Numeric file values can be between presets and use a decimal point. A valid custom value can appear as an extra menu choice. Out-of-range finite inputs clamp. Missing, invalid and nonfinite inputs use defaults. File changes take effect on startup. Use the menu for subsequent changes if it has saved settings.
 
-The optional schema-1 runEffect field records a non-default active multiplier for continuation. Absent or malformed values default to 1. A native Continue uses the last Legacy run snapshot even when the configured value has changed. The independent-save limitations in Phase 2 still apply.
+The optional schema-1 runEffect field records a non-default active multiplier for continuation. Absent or malformed values default to 1. A native Continue uses the last Legacy run snapshot even when the configured value has changed. The independent-save limitations in the gameplay guide still apply.
 
 ## Integration notes
 
